@@ -612,7 +612,7 @@ function renderXq() {
   return h;
 }
 
-/* 12/4 运营部 曾 Y12：稲ノ和 有楽町店 14 桌的谷歌评论二维码桌卡（和风横式 A6・1番〜14番・日语），员工自己在这里下载 PNG。
+/* 12/4 运营部 曾 Y12：稲ノ和 有楽町店 14 桌的谷歌评论二维码桌卡（和风横式 A6・1番〜14番・日语），员工自己在这里下载 JPG（12/4 补充改 JPG）。
    版面和电脑 运营部\谷歌好评二维码\做二维码.py 同一套坐标（1748×1240＝A6 横 300dpi），改一边要改另一边。
    二维码点阵由 做二维码.py --js 算好（纠错 Q，37×37，每行十六进制），网页只照着画、不放链接文字。扫出来是有楽町店的 Google 店铺页。 */
 const QRK = { n1: '稲ノ和', n2: '有楽町店', file: '有楽町', tables: 14,
@@ -678,12 +678,18 @@ async function qrkMake() {
   }
   qrkBusy = false;
 }
+/* 12/4 Y12 补充「需要改成JPG」：下载・存桌面都改 JPG（质量 0.95），JFIF 头写 300dpi，打印软件直接认 A6 大小。 */
+async function qrkJpg300(b) {
+  const u = new Uint8Array(await b.arrayBuffer());
+  if (u[2] === 0xFF && u[3] === 0xE0 && u[6] === 0x4A && u[7] === 0x46 && u[8] === 0x49 && u[9] === 0x46) { u[13] = 1; u[14] = 1; u[15] = 44; u[16] = 1; u[17] = 44; }
+  return new Blob([u], { type: 'image/jpeg' });
+}
 function qrkBlob(n) {
-  return qrkFonts().then(() => new Promise(ok => { const cv = document.createElement('canvas'); cv.width = 1748; cv.height = 1240; qrkDraw(cv, n); cv.toBlob(ok, 'image/png'); }));
+  return qrkFonts().then(() => new Promise(ok => { const cv = document.createElement('canvas'); cv.width = 1748; cv.height = 1240; qrkDraw(cv, n); cv.toBlob(ok, 'image/jpeg', 0.95); })).then(qrkJpg300);
 }
 async function qrkDl(n) {
   const b = await qrkBlob(n), u = URL.createObjectURL(b), a = document.createElement('a');
-  a.href = u; a.download = QRK.file + '_' + n + '番.png'; document.body.appendChild(a); a.click(); a.remove();
+  a.href = u; a.download = QRK.file + '_' + n + '番.jpg'; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(u), 60000);
 }
 async function qrkAll() {
@@ -699,7 +705,7 @@ async function qrkSaveDir() {
   try {
     let fd = dir; try { fd = await dir.getDirectoryHandle('有楽町_谷歌二维码桌卡', { create: true }); } catch (e) {}
     for (let n = 1; n <= QRK.tables; n++) {
-      const f = await fd.getFileHandle(QRK.file + '_' + n + '番.png', { create: true }), w = await f.createWritable();
+      const f = await fd.getFileHandle(QRK.file + '_' + n + '番.jpg', { create: true }), w = await f.createWritable();
       await w.write(await qrkBlob(n)); await w.close();
     }
     qrkMsg = `<div class="ok">✓ ${QRK.tables} 张已存到你选的地方的「有楽町_谷歌二维码桌卡」文件夹里</div>`;
@@ -722,7 +728,7 @@ function renderQrk() {
       + `<button class="xbtn sub" style="margin-top:4px;padding:8px" onclick="qrkDl(${n})">⬇ ${n}番</button></div>`;
   }
   return h + `</div>` + (window.showDirectoryPicker ? `<button class="xbtn" onclick="qrkSaveDir()">🖥 ${QRK.tables} 张存到桌面（弹出窗口选「デスクトップ／桌面」）</button>` : '')
-    + `<button class="xbtn${window.showDirectoryPicker ? ' sub' : ''}" onclick="qrkAll()">⬇ ${QRK.tables} 张全部下载（PNG）</button>${qrkMsg}`
+    + `<button class="xbtn${window.showDirectoryPicker ? ' sub' : ''}" onclick="qrkAll()">⬇ ${QRK.tables} 张全部下载（JPG）</button>${qrkMsg}`
     + `<div class="note">💻 建议用电脑下载打印，字体最好看：A6 纸直接印（实际尺寸・无边距），或 A4 横放一页排 4 张再裁开。<br>📱 手机下载不了：点图片打开大图，长按保存。<br>⚠️ 不要加「好评送礼」「★5 送饮料」这类话，Google 禁止，会被删评论、店铺受罚。</div>`
     + `<div class="note"><a class="lnk" onclick="qrkOpen=false;render()">收起</a></div></div>`;
 }
