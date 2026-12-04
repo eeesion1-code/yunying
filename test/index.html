@@ -1490,6 +1490,29 @@ function tyQuick(q, first, latest) {
   if (tyA < first) tyA = first;
   render();
 }
+// 12/4 Y10・Y14・Y16：💴 广告费（股东定「只给运营部・股东看」）。电脑 运营部\广告费\整理广告费.py --upload → 云端「广告费」页 → 后台 what=adfee（第 58 版，股东・运营部密码；店长密码 error owner → 这里整列不显示）
+// 行：{k:'ad', 月:'2026-11', 店:{店:{品牌页(食べログ页名):{H,G,T,R}}}}，最近 3 个月。只放内存，不存进手机。
+let AD = null, adBusy = false, adNo = false, adErr = '';
+async function loadAd() {
+  if (adBusy || adNo || HRONLY) return;
+  adBusy = true;
+  try {
+    const d = await api('adfee');
+    if (d && Array.isArray(d.rows)) { AD = d; adErr = ''; }
+    else if (d && d.error === 'owner') { AD = null; adNo = true; }
+    else adErr = '读不到广告费（后台还没部署新版本）';
+  } catch (e) { adErr = '网络不通，广告费读不到'; }
+  adBusy = false;
+  if (tab === 'ty') renderSoon();
+}
+const adSum = o => Object.values(o || {}).reduce((t, v) => t + (+v || 0), 0);
+const adSplit = o => 'HGTR'.split('').filter(p => o && o[p] != null).map(p => p + ' ' + fmt(o[p])).join('・');
+function adPick(day) {
+  const L = ((AD && AD.rows) || []).filter(r => r.k === 'ad' && r['月']).sort((a, b) => a['月'].localeCompare(b['月']));
+  if (!L.length) return null;
+  const m = String(day || '').slice(0, 7);
+  return L.find(r => r['月'] === m) || L.filter(r => r['月'] <= m).pop() || L[L.length - 1];
+}
 function renderTy() {
   if (!PJ) return pjErr ? '<div class="err">' + esc(pjErr) + '</div>' : '<div class="empty">读取中…</div>';
   const D = pjParse(), R = (PJ && PJ.rows) || [];
@@ -1507,6 +1530,8 @@ function renderTy() {
   const range = tyMode === 'range';
   const sel = range ? ALL.filter(d => d >= tyA && d <= tyB) : [tyDay];
   const page2st = {}; D.pg.filter(p => p['平台'] === '食べログ').forEach(p => page2st[p['品牌页']] = p['店']);
+  if (!AD && !adBusy && !adNo && !adErr) setTimeout(loadAd, 0);
+  const adR = adNo ? null : adPick(range ? tyB : tyDay), adM = adR ? +adR['月'].slice(5) + '月' : '', adOld = adR && adR['月'] !== String(range ? tyB : tyDay).slice(0, 7);
   const agg = list => {
     const st = {}, tot = { r: 0, s: 0, rn: 0, sn: 0 };
     list.forEach(ds => {
@@ -1717,12 +1742,17 @@ function renderTy() {
     L.map(([k, x], i) => {
       const open = tyOpen.has(k), cn = cN.st[k] || {}, cp = cP.st[k] || {};
       let r = '<div class="r tyr' + (open ? ' open' : '') + '" onclick="tyOpen.has(' + jq(k) + ')?tyOpen.delete(' + jq(k) + '):tyOpen.add(' + jq(k) + ');render()">' +
-        '<div class="nm"><span style="color:var(--sub);font-weight:400;font-size:13px;display:inline-block;width:22px">' + (i + 1) + '</span>' + esc(k) + '</div>' +
+        '<div class="nm"><span style="color:var(--sub);font-weight:400;font-size:13px;display:inline-block;width:22px">' + (i + 1) + '</span>' + esc(k) + (adR && adR['店'][k] ? ' <small class="tyc" style="font-weight:400;white-space:nowrap">💴' + (Object.values(adR['店'][k]).reduce((t, o) => t + adSum(o), 0) / 10000).toFixed(1) + '万</small>' : '') + '</div>' +
         '<div class="tyn"><b style="color:var(--t)">' + (x.r ?? '—') + '</b><small>人预约</small>' + cmp(cn.r ?? null, okp.length ? (cp.r ?? null) : null, true) + '</div>' +
         '<div class="tyn"><b>' + (x.s ?? '—') + '</b><small>人保存</small>' + cmp(cn.s ?? null, okp.length ? (cp.s ?? null) : null, true) + '</div>';
       if (open) {
-        r += '<div class="det" onclick="event.stopPropagation()"><table class="tbl card" style="padding:0;margin-bottom:8px"><tr><th>品牌页</th><th>预约</th><th>保存</th></tr>' +
-          Object.entries(x.pages).map(([pg, v]) => '<tr><td>' + esc(brandShort(pg) || pg) + '</td><td>' + (v[1] ?? '未显示') + '</td><td>' + (v[0] ?? '未显示') + '</td></tr>').join('') + '</table>' +
+        const adS = adR ? adR['店'][k] || null : null, adCol = !adNo, adPg = Object.keys(x.pages).concat(Object.keys(adS || {}).filter(pg => !x.pages[pg]));
+        const adTot = {}; Object.values(adS || {}).forEach(o => Object.entries(o).forEach(([p, n]) => adTot[p] = (adTot[p] || 0) + (+n || 0)));
+        const adHead = !adCol ? '' : adS ? '<div class="tyc" style="margin-bottom:4px">💴 <b style="color:var(--ink)">广告费（' + esc(adR['月'].replace('-', '年')) + '月' + (adOld ? '，最新一个月' : '') + '）合计 ¥' + fmt(adSum(adTot)) + '</b>：' + esc(adSplit(adTot)) + '</div>'
+          : '<div class="tyc" style="margin-bottom:4px">💴 ' + esc(adBusy || (!AD && !adErr) ? '广告费读取中…' : adErr || '广告费数据准备中') + '</div>';
+        r += '<div class="det" onclick="event.stopPropagation()">' + adHead + '<table class="tbl card" style="padding:0;margin-bottom:8px"><tr><th>品牌页</th><th>预约</th><th>保存</th>' + (adCol ? '<th>广告费' + (adM ? '（' + adM + '）' : '') + '</th>' : '') + '</tr>' +
+          adPg.map(pg => { const v = x.pages[pg] || [null, null], o = adS && adS[pg]; return '<tr><td style="white-space:nowrap">' + esc(brandShort(pg) || pg) + '</td><td>' + (x.pages[pg] ? (v[1] ?? '未显示') : '—') + '</td><td>' + (x.pages[pg] ? (v[0] ?? '未显示') : '—') + '</td>' +
+            (adCol ? '<td>' + (o ? '<b>¥' + fmt(adSum(o)) + '</b><div class="tyc" style="font-size:11px;line-height:1.35">' + esc(adSplit(o)) + '</div>' : '<span class="tyc">' + (adS ? '—' : '准备中') + '</span>') + '</td>' : '') + '</tr>'; }).join('') + '</table>' +
           '<div class="card"><div class="tyc" style="margin-bottom:4px">⏰ ' + esc(k) + ' 的时间段（' + (tyHrSrc === 'rb' ? (tyHrPl === 'T' ? '来店时段・T' : '受付时间・' + (tyHrPl === 'all' ? 'T・H・G・R' : tyHrPl)) : '食べログ页面') + '）</div>' +
           slot(k) + '</div></div>';   // k 本来就是店（和レストランボード 同名）
       }
@@ -1730,7 +1760,8 @@ function renderTy() {
     }).join('') + '</div></div>';
   h += prBlock(R, sel, range);
   h += '<p class="note">预约＝那天在食べログ上产生的网络预约人数（「本日、N人のネット予約が入りました」），不是那天到店的人数；保存＝「本日、N人が保存しました」。当天每小时更新，23:45 那次是全天最终数；「未显示」「没读到」不算进合计（11/13 以前是另一套系统记的，很多页「未显示」；11/14・15 没有数据）。' +
-    '灰字「上月同期」＝上个月同一周（1〜7/8〜14/15〜21/22 日〜）的同一个星期几，期间就是每一天各自对上再加起来，两边都有数据的天才比（数据从 11/10 开始记，12 月起才有得比）。数据：KA「运营部\\T的每日保存和每日进的预约数」，电脑每天 12 点读一次。</p>';
+    '灰字「上月同期」＝上个月同一周（1〜7/8〜14/15〜21/22 日〜）的同一个星期几，期间就是每一天各自对上再加起来，两边都有数据的天才比（数据从 11/10 开始记，12 月起才有得比）。数据：KA「运营部\\T的每日保存和每日进的预约数」，电脑每天 12 点读一次。' +
+    (adNo ? '' : '「💴 广告费」＝广告费表（金山文档「工作进程表」导出的 222.xlsx）上那个月的金额：H ホットペッパー・G ぐるなび・T 食べログ（含冲榜费）・R Retty；看的是所选日子那个月，没有就用最新一个月（现在到 11 月）；只有股东・运营部密码看得到。') + '</p>';
   return h;
 }
 
