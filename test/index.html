@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <base href="../">
-<meta name="test-base" content="936896e1e713">
+<meta name="test-base" content="f2c599518cf5">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>运营部</title>
@@ -219,6 +219,7 @@ button:active,.seg button:active,.tabs button:active,a:active{opacity:.6}
 </header>
 <main id="main"><div class="empty">读取中…</div></main>
 <script>
+var imgTxt = s => esc(s).replace(/\[图片:([A-Za-z0-9_-]{20,80})\]/g, (_, id) => `<img class="rqimg" data-img="${id}" alt="图片" onclick="imgBig('${id}')">`);   // 12/4 传图片那段在网页最后才载入，第一次画面先用这个（不然 imgTxt 还没有、整页卡在「读取中」）
 // 空桌一览里的 pj.html：最上层再滑就回空桌一览（IN_KZ 在下面定义，用的时候才读）
 function navTop() { return IN_KZ ? () => { location.href = './'; } : null; }
 // ===== 11/18 用户：「苹果手机中间或中下部分向左滑或右滑可以退回前一页」=====

@@ -217,6 +217,7 @@ button:active,.seg button:active,.tabs button:active,a:active{opacity:.6}
 </header>
 <main id="main"><div class="empty">读取中…</div></main>
 <script>
+var imgTxt = s => esc(s).replace(/\[图片:([A-Za-z0-9_-]{20,80})\]/g, (_, id) => `<img class="rqimg" data-img="${id}" alt="图片" onclick="imgBig('${id}')">`);   // 12/4 传图片那段在网页最后才载入，第一次画面先用这个（不然 imgTxt 还没有、整页卡在「读取中」）
 // 空桌一览里的 pj.html：最上层再滑就回空桌一览（IN_KZ 在下面定义，用的时候才读）
 function navTop() { return IN_KZ ? () => { location.href = './'; } : null; }
 // ===== 11/18 用户：「苹果手机中间或中下部分向左滑或右滑可以退回前一页」=====
@@ -285,7 +286,7 @@ function navBack() { if (NAVS.length) history.back(); else { const f = navTop();
   addEventListener('touchcancel', () => { on = false; hide(); }, { passive: true });
 })();
 
-const APPV = 'yunying-v78';   // 独立 APP 的版本号：和 sw.js 的 V 一起改（checkUpdate 用）
+const APPV = 'yunying-v79';   // 独立 APP 的版本号：和 sw.js 的 V 一起改（checkUpdate 用）
 const IN_KZ = /\/kongzhuo\//.test(location.pathname);
 const PVST = IN_KZ && (localStorage.getItem('asRole') === 'staff' || localStorage.getItem('asStaff') === '1');   // 11/19 老板在空桌一览点「👀 运营部画面／店长画面」→ 按店长权限看
 function exitPreview() { ['asRole', 'asStaff', 'last', 'acrq'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} }); location.href = './'; }
