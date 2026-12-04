@@ -2254,60 +2254,109 @@ function imgShrink(file) {   // 压缩：长边 1600，JPEG 0.8；还太大再�
     fr.readAsDataURL(file);
   });
 }
-async function imgUp(inp, fid) {
-  const f = document.getElementById(fid), st = document.getElementById('rqst_' + fid), files = Array.from(inp.files || []).slice(0, 4);
-  inp.value = '';
+// 12/4 晚 用户「可以直接在框里面复制黏贴截图」：和 Claude 输入框一样——
+//   电脑 Ctrl+V 粘贴截图／复制的图片・文件、把图片或文件拖进框；手机长按框→粘贴，或点「📋 粘贴截图」（读剪贴板）。
+//   一放进来马上在框下面出小图（转圈＝上传中），传好自动在框里加 [图片:编号]；✕ 随时拿掉（上传中也能取消）。
+const IMG_PEND = {}, IMG_Q = {}, IMG_ERR = {};   // 每个框：正在传的（先显示小图）、上传排队、最后一个错误
+const IMG_TOUCH = matchMedia('(pointer:coarse)').matches;
+function rqWho() { return ((document.getElementById('xqw') || document.getElementById('mw') || {}).value || '').trim(); }
+function rqIsImg(fl) { return /^image\//.test(fl.type || '') || /\.(png|jpe?g|gif|webp|heic|heif|bmp)$/i.test(fl.name || ''); }
+async function rqPost(body) {
+  const r = await fetch(API, { method: 'POST', body: JSON.stringify(Object.assign({ what: 'rqimg', k: K, dv: DV, ua: DVUA, app: IMG_APP(), who: rqWho() }, body)) }).then(x => x.json());
+  if (!r || !r.img) throw new Error(r && r.error === 'device' ? '这台手机没登记' : (r && r.error) || '没传上去');
+  return r.img;
+}
+async function imgOne(fl) {   // 一张图：压缩→上传，返回要放进框里的 [图片:编号]
+  const data = await imgShrink(fl), id = await rqPost({ img: data });
+  IMGC[id] = data;
+  return '[图片:' + id + ']';
+}
+async function fileOne(fl) {   // 一个资料：不压缩，最多约 4MB
+  const ext = (String(fl.name || '').split('.').pop() || '').toLowerCase(), mime = FILE_MIME[ext];
+  if (!mime) throw new Error((fl.name || '这个文件') + '：只收图片・PDF・Excel・Word・CSV・文字・PPT');
+  if (fl.size > 4 * 1024 * 1024) throw new Error(fl.name + ' 太大（最多 4MB）');
+  const raw = await new Promise((ok, ng) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = () => ng(new Error('读不到这个文件')); fr.readAsDataURL(fl); });
+  const data = 'data:' + mime + ';base64,' + String(raw).split(',')[1];
+  const name = fl.name.replace(/[\[\]|<>\n]/g, '').slice(0, 60);
+  const id = await rqPost({ name: name, img: data });
+  IMGC[id] = data; IMGC['n_' + id] = name;
+  return '[文件:' + id + '|' + name + ']';
+}
+function rqSt(fid) {   // 框下面那行字
+  const st = document.getElementById('rqst_' + fid); if (!st) return;
+  const n = (IMG_PEND[fid] || []).length;
+  st.className = n ? 'rqing' : IMG_ERR[fid] ? 'rqerr' : '';
+  st.textContent = n ? `上传中…（${n} 个，传好再按「发送」）` : IMG_ERR[fid] ? '❌ ' + IMG_ERR[fid] : (IMG_ERR[fid] === '' ? '✓ 已放进去，按「发送」就一起发出去' : '');
+}
+function rqAdd(fid, files) {   // 粘贴・拖进来・选文件 都走这里
+  files = Array.from(files || []).filter(Boolean);
+  const f = document.getElementById(fid);
   if (!f || !files.length) return;
-  for (let i = 0; i < files.length; i++) {
-    if (st) st.textContent = `上传中 ${i + 1}/${files.length}…`;
-    try {
-      const data = await imgShrink(files[i]);
-      const who = ((document.getElementById('xqw') || document.getElementById('mw') || {}).value || '').trim();
-      const r = await fetch(API, { method: 'POST', body: JSON.stringify({ what: 'rqimg', k: K, dv: DV, ua: DVUA, app: IMG_APP(), who: who, img: data }) }).then(x => x.json());
-      if (!r || !r.img) throw new Error(r && r.error === 'device' ? '这台手机没登记' : (r && r.error) || '没传上去');
-      IMGC[r.img] = data;
-      f.value = (f.value.trim() + ' [图片:' + r.img + ']').trim();
-      f.dispatchEvent(new Event('input', { bubbles: true }));
-    } catch (e) { if (st) st.textContent = '❌ ' + e.message; imgThumbs(fid); return; }
-  }
-  if (st) st.textContent = '✓ 图片已放进去，按「发送」就一起发出去';
+  if (files.length > 6) files = files.slice(0, 6);
+  IMG_ERR[fid] = '';
+  const L = IMG_PEND[fid] = IMG_PEND[fid] || [];
+  files.forEach(fl => {
+    const img = rqIsImg(fl), p = { k: 'p' + Math.random().toString(36).slice(2, 9), img: img, name: fl.name || (img ? '截图' : '资料'), url: img ? URL.createObjectURL(fl) : '' };
+    L.push(p);
+    IMG_Q[fid] = (IMG_Q[fid] || Promise.resolve()).then(async () => {
+      if (p.x) return;
+      try {
+        const tag = img ? await imgOne(fl) : await fileOne(fl), el = document.getElementById(fid);
+        if (!p.x && el) { el.value = (el.value.trim() + ' ' + tag).trim(); el.dispatchEvent(new Event('input', { bubbles: true })); }
+      } catch (e) { IMG_ERR[fid] = e.message || '没传上去'; }
+      finally {
+        const i = L.indexOf(p); if (i >= 0) L.splice(i, 1);
+        if (p.url) setTimeout(() => URL.revokeObjectURL(p.url), 3000);
+        imgThumbs(fid);
+      }
+    });
+  });
   imgThumbs(fid);
 }
-async function fileUp(inp, fid) {   // 资料不压缩，最多约 4MB
-  const f = document.getElementById(fid), st = document.getElementById('rqst_' + fid), files = Array.from(inp.files || []).slice(0, 3);
-  inp.value = '';
-  if (!f || !files.length) return;
-  for (let i = 0; i < files.length; i++) {
-    const fl = files[i], ext = (fl.name.split('.').pop() || '').toLowerCase(), mime = FILE_MIME[ext];
-    if (st) st.textContent = `上传中 ${i + 1}/${files.length}…`;
-    try {
-      if (!mime) throw new Error('只收 PDF・Excel・Word・CSV・文字・PPT');
-      if (fl.size > 4 * 1024 * 1024) throw new Error(fl.name + ' 太大（最多 4MB）');
-      const raw = await new Promise((ok, ng) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = () => ng(new Error('读不到这个文件')); fr.readAsDataURL(fl); });
-      const data = 'data:' + mime + ';base64,' + String(raw).split(',')[1];
-      const name = fl.name.replace(/[\[\]|<>\n]/g, '').slice(0, 60);
-      const who = ((document.getElementById('xqw') || document.getElementById('mw') || {}).value || '').trim();
-      const r = await fetch(API, { method: 'POST', body: JSON.stringify({ what: 'rqimg', k: K, dv: DV, ua: DVUA, app: IMG_APP(), who: who, name: name, img: data }) }).then(x => x.json());
-      if (!r || !r.img) throw new Error(r && r.error === 'device' ? '这台手机没登记' : (r && r.error) || '没传上去');
-      IMGC[r.img] = data; IMGC['n_' + r.img] = name;
-      f.value = (f.value.trim() + ' [文件:' + r.img + '|' + name + ']').trim();
-      f.dispatchEvent(new Event('input', { bubbles: true }));
-    } catch (e) { if (st) st.textContent = '❌ ' + e.message; imgThumbs(fid); return; }
+function imgUp(inp, fid) { const fs = Array.from(inp.files || []); inp.value = ''; rqAdd(fid, fs); }
+function fileUp(inp, fid) { const fs = Array.from(inp.files || []); inp.value = ''; rqAdd(fid, fs); }
+async function rqClip(fid) {   // 「📋 粘贴截图」：读剪贴板里的图（手机上截图后点这个最方便）
+  try {
+    if (!navigator.clipboard || !navigator.clipboard.read) throw new Error('这个浏览器不能读剪贴板，请在框里长按→粘贴，或用「📷 加图片」');
+    const its = await navigator.clipboard.read(), fs = [];
+    for (const it of its) {
+      const t = it.types.find(x => /^image\//.test(x));
+      if (t) { const b = await it.getType(t); fs.push(new File([b], '截图.' + (t.split('/')[1] || 'png'), { type: t })); }
+    }
+    if (!fs.length) throw new Error('剪贴板里没有图片（先截图或复制一张图）');
+    rqAdd(fid, fs);
+  } catch (e) {
+    IMG_ERR[fid] = e && e.name === 'NotAllowedError' ? '浏览器没允许读剪贴板，请在框里长按→粘贴，或用「📷 加图片」' : (e.message || '读不到剪贴板');
+    rqSt(fid);
   }
-  if (st) st.textContent = '✓ 资料已放进去，按「发送」就一起发出去';
-  imgThumbs(fid);
 }
-function imgThumbs(fid) {   // 输入框下面显示已经放进去的图，点 ✕ 拿掉
+function imgThumbs(fid) {   // 输入框下面显示已经放进去的图・资料（还有正在传的），点 ✕ 拿掉
   const f = document.getElementById(fid), box = document.getElementById('rqth_' + fid);
   if (!f || !box) return;
   const ids = []; String(f.value || '').replace(IMG_RE, (_, id) => { ids.push(id); return ''; });
   const fs = []; String(f.value || '').replace(FILE_RE, (_, id, nm) => { fs.push([id, nm]); return ''; });
-  box.innerHTML = ids.map(id => `<span class="rqth"><img class="rqimg" data-img="${id}" alt="图片" ${IMGC[id] ? `src="${IMGC[id]}"` : ''}><b onclick="imgDel('${fid}','${id}')">✕</b></span>`).join('')
-    + fs.map(([id, nm]) => `<span class="rqth"><span class="rqfile">📎 ${esc(nm || '资料')}</span><b onclick="imgDel('${fid}','${id}')">✕</b></span>`).join('');
+  box.innerHTML = ids.map(id => `<span class="rqth"><img class="rqimg" data-img="${id}" alt="图片" ${IMGC[id] ? `src="${IMGC[id]}"` : ''} onclick="imgBig('${id}')"><b onclick="imgDel('${fid}','${id}')" title="拿掉">✕</b></span>`).join('')
+    + fs.map(([id, nm]) => `<span class="rqth"><span class="rqfile">📎 ${esc(nm || '资料')}</span><b onclick="imgDel('${fid}','${id}')" title="拿掉">✕</b></span>`).join('')
+    + (IMG_PEND[fid] || []).map(p => `<span class="rqth rqup">${p.img ? `<img class="rqimg" src="${p.url}" alt="上传中">` : `<span class="rqfile">📎 ${esc(p.name)}</span>`}<i></i><b onclick="imgDel('${fid}','${p.k}')" title="取消">✕</b></span>`).join('');
+  rqSt(fid);
 }
 function imgDel(fid, id) {
+  const L = IMG_PEND[fid] || [], p = L.find(x => x.k === id);
+  if (p) { p.x = 1; L.splice(L.indexOf(p), 1); imgThumbs(fid); return; }   // 还在传的：取消
   const f = document.getElementById(fid); if (!f) return;
   f.value = f.value.replace('[图片:' + id + ']', '').replace(new RegExp('\\[文件:' + id + '\\|[^\\]]*\\]'), '').replace(/\s{2,}/g, ' ').trim(); imgThumbs(fid);
+}
+function rqFid(t) {   // 粘贴・拖放发生在哪个框（框本身，或框下面那块「加图片」区）
+  if (!t || !t.closest) return '';
+  const el = t.closest('input[id],textarea[id]');
+  if (el && IMG_FIELD.test(el.id)) return el.id;
+  const pk = t.closest('.rqpk');
+  return pk ? pk.id.slice(5) : '';
+}
+function rqHasFiles(e) { return !!(e.dataTransfer && Array.from(e.dataTransfer.types || []).indexOf('Files') >= 0); }
+function rqHi(fid, on) {
+  document.querySelectorAll('.rqdrag').forEach(x => { if (!on || x.id !== fid && x.id !== 'rqpk_' + fid) x.classList.remove('rqdrag'); });
+  if (on) { const a = document.getElementById(fid), b = document.getElementById('rqpk_' + fid); if (a) a.classList.add('rqdrag'); if (b) b.classList.add('rqdrag'); }
 }
 function imgScan() {   // 每次画面重画后：给输入框补「📷 加图片」，把小图补上
   document.querySelectorAll('input[id], textarea[id]').forEach(el => {
@@ -2315,7 +2364,10 @@ function imgScan() {   // 每次画面重画后：给输入框补「📷 加图�
     const host = el.parentElement && el.parentElement.matches('.row2,.stk') ? el.parentElement : el;
     const w = document.createElement('div');
     w.className = 'rqpk'; w.id = 'rqpk_' + el.id;
-    w.innerHTML = `<label>📷 加图片・截图<input type="file" accept="image/*" multiple onchange="imgUp(this,'${el.id}')"></label> <label>📎 传资料<input type="file" accept="${FILE_ACCEPT}" multiple onchange="fileUp(this,'${el.id}')"></label><span id="rqst_${el.id}"></span><div class="rqths" id="rqth_${el.id}"></div>`;
+    const clip = navigator.clipboard && navigator.clipboard.read ? ` <label onclick="rqClip('${el.id}')">📋 粘贴截图</label>` : '';
+    const tip = IMG_TOUCH ? '截图后点「📋 粘贴截图」，或在框里长按→粘贴' : '可以直接 Ctrl+V 粘贴截图，或把图片・文件拖进框';
+    w.innerHTML = `<label>📷 加图片・截图<input type="file" accept="image/*" multiple onchange="imgUp(this,'${el.id}')"></label>${clip} <label>📎 传资料<input type="file" accept="${FILE_ACCEPT}" multiple onchange="fileUp(this,'${el.id}')"></label>`
+      + `<div class="rqtip">${tip}</div><span id="rqst_${el.id}"></span><div class="rqths" id="rqth_${el.id}"></div>`;
     host.insertAdjacentElement('afterend', w);
     el.addEventListener('input', () => imgThumbs(el.id));
     imgThumbs(el.id);
@@ -2328,12 +2380,42 @@ function imgScan() {   // 每次画面重画后：给输入框补「📷 加图�
     + '.rqimg.rqbad{cursor:default;font-size:12px}'
     + '.rqfile{display:inline-block;margin:4px 4px 0 0;padding:6px 10px;border-radius:8px;border:1px solid var(--line,#ddd);background:var(--soft,#f1f5f9);color:var(--brand,#2563eb);font-weight:700;cursor:pointer;word-break:break-all}'
     + '.rqth .rqfile{padding-right:26px}'
-    + '.rqpk{margin-top:6px;font-size:14px}.rqpk label{display:inline-block;padding:7px 12px;border-radius:10px;border:1.5px dashed var(--brand,#2563eb);color:var(--brand,#2563eb);font-weight:700;cursor:pointer}'
-    + '.rqpk input[type=file]{display:none}.rqpk span{margin-left:8px;opacity:.8}.rqths{margin-top:2px}.rqth{position:relative;display:inline-block}'
+    + '.rqpk{margin-top:6px;font-size:14px;border-radius:12px;transition:background .15s}.rqpk label{display:inline-block;margin:0 4px 4px 0;padding:7px 12px;border-radius:10px;border:1.5px dashed var(--brand,#2563eb);color:var(--brand,#2563eb);font-weight:700;cursor:pointer}'
+    + '.rqpk input[type=file]{display:none}.rqpk span[id^=rqst_]{display:block;margin-top:2px;opacity:.85}.rqpk .rqing{color:var(--brand,#2563eb)}.rqpk .rqerr{color:#dc2626;opacity:1}'
+    + '.rqtip{font-size:12px;opacity:.6}.rqths{margin-top:2px}.rqth{position:relative;display:inline-block}'
     + '.rqth b{position:absolute;top:0;right:0;background:rgba(0,0,0,.6);color:#fff;border-radius:0 8px 0 8px;padding:0 6px;cursor:pointer}'
+    + '.rqup .rqimg{opacity:.45}.rqup i{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-9px 0 0 -13px;border:3px solid rgba(37,99,235,.25);border-top-color:var(--brand,#2563eb);border-radius:50%;animation:rqspin .8s linear infinite}'
+    + '@keyframes rqspin{to{transform:rotate(360deg)}}'
+    + 'input.rqdrag,textarea.rqdrag{outline:2.5px dashed var(--brand,#2563eb);outline-offset:2px}.rqpk.rqdrag{background:rgba(37,99,235,.08)}'
     + '.rqbig{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#fff;font-size:13px}'
     + '.rqbig img{max-width:96vw;max-height:88vh;object-fit:contain;border-radius:6px}';
   document.head.appendChild(css);
+  // 粘贴：剪贴板里有图片／文件就上传；Excel・Word 复制文字时也会带一张图，这时照常粘文字
+  document.addEventListener('paste', e => {
+    const fid = rqFid(e.target), cd = e.clipboardData;
+    if (!fid || !cd) return;
+    let fs = Array.from(cd.files || []);
+    if (!fs.length) fs = Array.from(cd.items || []).filter(i => i.kind === 'file').map(i => i.getAsFile()).filter(Boolean);
+    if (!fs.length) return;
+    if ((cd.getData('text/plain') || '').trim() && fs.every(rqIsImg)) return;
+    e.preventDefault();
+    rqAdd(fid, fs);
+  }, true);
+  // 拖进来：框和框下面那块都能放；放在别处也不让浏览器把整页换成那个文件
+  document.addEventListener('dragover', e => {
+    if (!rqHasFiles(e)) return;
+    e.preventDefault();
+    const fid = rqFid(e.target);
+    e.dataTransfer.dropEffect = fid ? 'copy' : 'none';
+    rqHi(fid, !!fid);
+  }, true);
+  document.addEventListener('dragleave', e => { if (rqHasFiles(e) && !e.relatedTarget) rqHi('', false); }, true);
+  document.addEventListener('drop', e => {
+    if (!rqHasFiles(e)) return;
+    e.preventDefault(); rqHi('', false);
+    const fid = rqFid(e.target);
+    if (fid) rqAdd(fid, e.dataTransfer.files);
+  }, true);
   let t = 0;
   new MutationObserver(() => { clearTimeout(t); t = setTimeout(imgScan, 60); }).observe(document.body, { childList: true, subtree: true });
   setTimeout(imgScan, 300);
