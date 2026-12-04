@@ -285,7 +285,7 @@ function navBack() { if (NAVS.length) history.back(); else { const f = navTop();
   addEventListener('touchcancel', () => { on = false; hide(); }, { passive: true });
 })();
 
-const APPV = 'yunying-v77';   // 独立 APP 的版本号：和 sw.js 的 V 一起改（checkUpdate 用）
+const APPV = 'yunying-v78';   // 独立 APP 的版本号：和 sw.js 的 V 一起改（checkUpdate 用）
 const IN_KZ = /\/kongzhuo\//.test(location.pathname);
 const PVST = IN_KZ && (localStorage.getItem('asRole') === 'staff' || localStorage.getItem('asStaff') === '1');   // 11/19 老板在空桌一览点「👀 运营部画面／店长画面」→ 按店长权限看
 function exitPreview() { ['asRole', 'asStaff', 'last', 'acrq'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} }); location.href = './'; }
@@ -523,7 +523,7 @@ function chatReply(id) {
 function chatHtml(r) {
   const wait = r.st === '新' || r.st === '处理中', ask = r.st === '要问你', done = r.st === '已上线' || r.st === '不做';
   const b = chatParts(r).map(p => `<div style="display:flex;justify-content:${p.me ? 'flex-end' : 'flex-start'};margin:6px 0"><div style="max-width:85%;padding:8px 10px;border-radius:12px;white-space:pre-wrap;word-break:break-word;${p.me ? 'background:var(--soft)' : 'background:var(--card);border:1.5px solid var(--brand)'}">`
-    + `<small style="opacity:.7">${p.me ? esc(p.who || '我') : '🤖 Claude'}　${esc(String(p.t || '').slice(5))}</small><br>${esc(p.v.trim())}</div></div>`).join('');
+    + `<small style="opacity:.7">${p.me ? esc(p.who || '我') : '🤖 Claude'}　${esc(String(p.t || '').slice(5))}</small><br>${imgTxt(p.v.trim())}</div></div>`).join('');
   const st = wait ? `<div class="note">⏳ Claude 在看，一般几分钟内回（这页会自动刷新）</div>`
     : done ? `<div class="note">✓ 已解决${r.note ? '：' + esc(r.note.replace(/^已解决：?/, '')) : ''}</div>`
     : `<input id="chr_${esc(r.id)}" placeholder="${ask ? '回 Claude' : '再说一句'}" maxlength="500"><button class="xbtn" onclick="chatReply(${jq(r.id)})">发送</button>`;
@@ -558,7 +558,7 @@ function renderXq() {
   if (dept.length) {   // 11/20 部门先看测试版
     const url = (dept.find(r => r.test) || {}).test || XQ.test || 'test/';
     h += `<div class="card" style="border:2px solid #2563eb"><div class="ct">🧪 测试版做好了：请先看（${dept.length} 条）</div>`
-      + dept.map(r => `<div class="row"><b>${esc(r.id)}</b>　<small>${esc(r.who)}　${esc(r.t.slice(5))}</small><div style="white-space:pre-wrap">${esc(r.v)}</div>${r.note ? `<div class="note">🛠 Claude：${esc(r.note)}</div>` : ''}</div>`).join('')
+      + dept.map(r => `<div class="row"><b>${esc(r.id)}</b>　<small>${esc(r.who)}　${esc(r.t.slice(5))}</small><div style="white-space:pre-wrap">${imgTxt(r.v)}</div>${r.note ? `<div class="note">🛠 Claude：${esc(r.note)}</div>` : ''}</div>`).join('')
       + `<a class="xbtn sub" href="${esc(url)}" target="_blank">🧪 打开测试版看看</a>`
       + `<div class="two"><button class="g" onclick="xqDok()">👍 满意，交股东</button><button class="r" onclick="xqDb=!xqDb;xqMsg='';render()">✏️ 还要改</button></div>`
       + (xqDb ? `<textarea id="xqdwhy" placeholder="还要改哪里、改成什么样（必填）" maxlength="500"></textarea><button class="xbtn" onclick="xqDbGo()">交给 Claude 接着改</button>${xqMsg}` : '')
@@ -567,7 +567,7 @@ function renderXq() {
   if (XQ.owner && wait.length) {
     const url = (wait.find(r => r.test) || {}).test || 'test/';
     h += `<div class="card" style="border:2px solid #d97706"><div class="ct">🟡 待你确认：测试版里有 ${wait.length} 条</div>`
-      + wait.map(r => `<div class="row"><b>${esc(r.id)}</b>　<small>${esc(r.who)}　${esc(r.t.slice(5))}</small><div style="white-space:pre-wrap">${esc(r.v)}</div>${r.note ? `<div class="note">🛠 Claude：${esc(r.note)}</div>` : ''}</div>`).join('')
+      + wait.map(r => `<div class="row"><b>${esc(r.id)}</b>　<small>${esc(r.who)}　${esc(r.t.slice(5))}</small><div style="white-space:pre-wrap">${imgTxt(r.v)}</div>${r.note ? `<div class="note">🛠 Claude：${esc(r.note)}</div>` : ''}</div>`).join('')
       + `<a class="xbtn sub" href="${esc(url)}" target="_blank">🧪 打开测试版看看</a>`
       + `<div class="two"><button class="g" onclick="xqOk()">✅ 上线这一版</button><button class="r" onclick="xqBack=!xqBack;xqMsg='';render()">↩ 退回</button></div>`
       + (xqBack ? `<input id="xqwhy" placeholder="哪里不对、要怎么改（必填）" maxlength="300"><button class="xbtn" style="background:#dc2626" onclick="xqBackGo()">退回给 Claude</button>` : '')
@@ -575,13 +575,13 @@ function renderXq() {
   }
   if (XQ.owner && boss.length) {
     h += `<div class="card" style="border:2px solid #d97706"><div class="ct">🔒 等你决定（${boss.length} 条）</div><div class="note">碰到 营业额谁能看・密码登录・删数据・改后台 的，Claude 不自己做。</div>`
-      + boss.map(r => `<div class="row"><b>${esc(r.id)}</b>　<small>${esc(r.who)}　${esc(r.t.slice(5))}</small><div style="white-space:pre-wrap">${esc(r.v)}</div>${r.note ? `<div class="note">🛠 Claude：${esc(r.note)}</div>` : ''}`
+      + boss.map(r => `<div class="row"><b>${esc(r.id)}</b>　<small>${esc(r.who)}　${esc(r.t.slice(5))}</small><div style="white-space:pre-wrap">${imgTxt(r.v)}</div>${r.note ? `<div class="note">🛠 Claude：${esc(r.note)}</div>` : ''}`
         + `<div class="two"><button class="g" onclick="xqYes(${jq(r.id)},1)">同意做</button><button class="r" onclick="xqYes(${jq(r.id)},0)">不做</button></div></div>`).join('') + '</div>';
   }
   h += `<div class="card"><div class="ct">全部需求（${rows.length} 条）</div>` + (rows.length ? rows.map(r => {
     const [pc, pt] = XQ_PILL[r.st] || ['p0', r.st], ask = r.st === '要问你';
     return `<div class="row${ask ? ' ask' : ''}"><span class="pill ${pc}">${esc(pt)}</span>　<small>${esc(r.id)}　${esc(r.who)}　${esc(r.t.slice(5))}</small>`
-      + `<div style="white-space:pre-wrap;word-break:break-word">${esc(r.v)}</div>`
+      + `<div style="white-space:pre-wrap;word-break:break-word">${imgTxt(r.v)}</div>`
       + (r.note ? `<div class="note">${ask ? '❓ Claude 问：' : '🛠 Claude：'}${esc(r.note)}</div>` : '')
       + (r.back ? `<div class="note">意见：${esc(r.back)}</div>` : '')
       + ((r.st === '做好待确认' || r.st === '部门确认中') && r.test ? `<div class="note"><a class="lnk" href="${esc(r.test)}" target="_blank">🧪 打开测试版看看</a></div>` : '')
@@ -2009,6 +2009,162 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { ch
 setInterval(() => { if (!document.hidden && K && tab === 'qr') loadQr(); }, 120000);   // 11/18 谷歌扫码页开着时每 2 分钟读一次
 checkUpdate();
 load();
+</script>
+<script>
+/* ==== 12/4 传图片（源文件 实时桌位程序\手机版\传图片_kit.js，4 个 APP 测试版同一份） ==== */
+const IMG_APP = () => xqApp(), IMG_GET = id => api('acreq&app=' + xqApp() + '&act=img&img=' + id);
+/* 12/4 用户「做 APP 测试版的和 Claude 对话可以上传图片和截图」：对话框・提需求・补充的输入框旁边自动加「📷 加图片」「📎 传资料」。
+   选图 → 手机上压缩（长边 1600、JPEG）→ POST 后台 what=rqimg（各部门密码＋已登记设备）→ 输入框里加一段 [图片:编号]，下面显示小图，按原来的「发送」就一起发出去。
+   显示时 [图片:编号] 换成小图（GET what=acreq&act=img，只给看得到这条的人），点小图全屏看。电脑那边 需求.py show 会把图下载到本机给 Claude 看。
+   用到每个页面自己的：API K DV DVUA esc，以及页面里定义的 IMG_APP()（app=yy/hr/ac/gg）和 IMG_GET(id)（返回 Promise<json>）。这一段 4 个 APP 测试版一模一样。 */
+const IMG_RE = /\[图片:([A-Za-z0-9_-]{20,80})\]/g, IMGC = {}, IMG_ING = {};
+// 同日用户「不能发图给它和截图和上传资料」→ 也能传资料：[文件:编号|文件名]，点了下载
+const FILE_RE = /\[文件:([A-Za-z0-9_-]{20,80})\|([^\]\n]{0,60})\]/g;
+const FILE_ACCEPT = '.pdf,.xlsx,.xls,.csv,.docx,.doc,.txt,.pptx,.ppt';
+const FILE_MIME = { pdf: 'application/pdf', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', xls: 'application/vnd.ms-excel', csv: 'text/csv',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', doc: 'application/msword', txt: 'text/plain',
+  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', ppt: 'application/vnd.ms-powerpoint' };
+const IMG_FIELD = /^(chv$|chr_|xqv$|xqr_|rqr_|mv$)/;   // 对话新问题・对话回复・提需求・补充（会计部提需求框叫 mv）
+function imgTxt(s) {   // 代替 esc()：文字照样转义，[图片:编号] 变成小图
+  return esc(s).replace(IMG_RE, (_, id) => `<img class="rqimg" data-img="${id}" alt="图片" ${IMGC[id] ? `src="${IMGC[id]}"` : ''} onclick="imgBig('${id}')">`)
+    .replace(FILE_RE, (_, id, nm) => `<a class="rqfile" onclick="fileOpen('${id}')">📎 ${nm || '资料'}</a>`);
+}
+function imgBig(id) {
+  if (!IMGC[id]) return;
+  const d = document.createElement('div');
+  d.className = 'rqbig'; d.innerHTML = `<img src="${IMGC[id]}" alt="图片"><div>点任何地方关掉</div>`;
+  d.onclick = () => d.remove(); document.body.appendChild(d);
+}
+async function fileOpen(id) {   // 点资料：从后台拿，存成文件（电脑下载、手机用系统打开）
+  try {
+    const d = IMGC[id] ? { img: IMGC[id], name: IMGC['n_' + id] } : await IMG_GET(id);
+    if (!d || !d.img) throw new Error((d && d.error) || '读不到');
+    IMGC[id] = d.img; IMGC['n_' + id] = d.name;
+    const bl = await (await fetch(d.img)).blob(), u = URL.createObjectURL(bl), a = document.createElement('a');
+    a.href = u; a.download = d.name || '资料'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(u), 60000);
+  } catch (e) { alert('资料打不开：' + e.message); }
+}
+function imgLoad() {   // 页面上还没图的小图，去后台拿（拿过的记在内存，不存手机）
+  document.querySelectorAll('img.rqimg[data-img]').forEach(el => {
+    const id = el.dataset.img;
+    if (IMGC[id]) { if (el.getAttribute('src') !== IMGC[id]) el.src = IMGC[id]; return; }
+    if (IMG_ING[id]) return;
+    IMG_ING[id] = 1;
+    IMG_GET(id).then(d => {
+      if (d && d.img) { IMGC[id] = d.img; document.querySelectorAll(`img.rqimg[data-img="${id}"]`).forEach(x => { x.src = d.img; }); }
+      else { el.alt = '（图片读不到）'; el.classList.add('rqbad'); }
+    }).catch(() => { delete IMG_ING[id]; });
+  });
+}
+function imgShrink(file) {   // 压缩：长边 1600，JPEG 0.8；还太大再缩
+  return new Promise((ok, ng) => {
+    const fr = new FileReader();
+    fr.onerror = () => ng(new Error('读不到这张图'));
+    fr.onload = () => {
+      const im = new Image();
+      im.onerror = () => ng(new Error('这张图打不开（请用截图或 jpg・png）'));
+      im.onload = () => {
+        let side = 1600, q = 0.8, out = '';
+        for (let i = 0; i < 4; i++) {
+          const r = Math.min(1, side / Math.max(im.width, im.height)), cv = document.createElement('canvas');
+          cv.width = Math.round(im.width * r); cv.height = Math.round(im.height * r);
+          const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(im, 0, 0, cv.width, cv.height);
+          out = cv.toDataURL('image/jpeg', q);
+          if (out.length < 1300000) break;
+          side = Math.round(side * 0.75); q = 0.7;
+        }
+        out.length < 1400000 ? ok(out) : ng(new Error('图片太大'));
+      };
+      im.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  });
+}
+async function imgUp(inp, fid) {
+  const f = document.getElementById(fid), st = document.getElementById('rqst_' + fid), files = Array.from(inp.files || []).slice(0, 4);
+  inp.value = '';
+  if (!f || !files.length) return;
+  for (let i = 0; i < files.length; i++) {
+    if (st) st.textContent = `上传中 ${i + 1}/${files.length}…`;
+    try {
+      const data = await imgShrink(files[i]);
+      const who = ((document.getElementById('xqw') || document.getElementById('mw') || {}).value || '').trim();
+      const r = await fetch(API, { method: 'POST', body: JSON.stringify({ what: 'rqimg', k: K, dv: DV, ua: DVUA, app: IMG_APP(), who: who, img: data }) }).then(x => x.json());
+      if (!r || !r.img) throw new Error(r && r.error === 'device' ? '这台手机没登记' : (r && r.error) || '没传上去');
+      IMGC[r.img] = data;
+      f.value = (f.value.trim() + ' [图片:' + r.img + ']').trim();
+      f.dispatchEvent(new Event('input', { bubbles: true }));
+    } catch (e) { if (st) st.textContent = '❌ ' + e.message; imgThumbs(fid); return; }
+  }
+  if (st) st.textContent = '✓ 图片已放进去，按「发送」就一起发出去';
+  imgThumbs(fid);
+}
+async function fileUp(inp, fid) {   // 资料不压缩，最多约 4MB
+  const f = document.getElementById(fid), st = document.getElementById('rqst_' + fid), files = Array.from(inp.files || []).slice(0, 3);
+  inp.value = '';
+  if (!f || !files.length) return;
+  for (let i = 0; i < files.length; i++) {
+    const fl = files[i], ext = (fl.name.split('.').pop() || '').toLowerCase(), mime = FILE_MIME[ext];
+    if (st) st.textContent = `上传中 ${i + 1}/${files.length}…`;
+    try {
+      if (!mime) throw new Error('只收 PDF・Excel・Word・CSV・文字・PPT');
+      if (fl.size > 4 * 1024 * 1024) throw new Error(fl.name + ' 太大（最多 4MB）');
+      const raw = await new Promise((ok, ng) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = () => ng(new Error('读不到这个文件')); fr.readAsDataURL(fl); });
+      const data = 'data:' + mime + ';base64,' + String(raw).split(',')[1];
+      const name = fl.name.replace(/[\[\]|<>\n]/g, '').slice(0, 60);
+      const who = ((document.getElementById('xqw') || document.getElementById('mw') || {}).value || '').trim();
+      const r = await fetch(API, { method: 'POST', body: JSON.stringify({ what: 'rqimg', k: K, dv: DV, ua: DVUA, app: IMG_APP(), who: who, name: name, img: data }) }).then(x => x.json());
+      if (!r || !r.img) throw new Error(r && r.error === 'device' ? '这台手机没登记' : (r && r.error) || '没传上去');
+      IMGC[r.img] = data; IMGC['n_' + r.img] = name;
+      f.value = (f.value.trim() + ' [文件:' + r.img + '|' + name + ']').trim();
+      f.dispatchEvent(new Event('input', { bubbles: true }));
+    } catch (e) { if (st) st.textContent = '❌ ' + e.message; imgThumbs(fid); return; }
+  }
+  if (st) st.textContent = '✓ 资料已放进去，按「发送」就一起发出去';
+  imgThumbs(fid);
+}
+function imgThumbs(fid) {   // 输入框下面显示已经放进去的图，点 ✕ 拿掉
+  const f = document.getElementById(fid), box = document.getElementById('rqth_' + fid);
+  if (!f || !box) return;
+  const ids = []; String(f.value || '').replace(IMG_RE, (_, id) => { ids.push(id); return ''; });
+  const fs = []; String(f.value || '').replace(FILE_RE, (_, id, nm) => { fs.push([id, nm]); return ''; });
+  box.innerHTML = ids.map(id => `<span class="rqth"><img class="rqimg" data-img="${id}" alt="图片" ${IMGC[id] ? `src="${IMGC[id]}"` : ''}><b onclick="imgDel('${fid}','${id}')">✕</b></span>`).join('')
+    + fs.map(([id, nm]) => `<span class="rqth"><span class="rqfile">📎 ${esc(nm || '资料')}</span><b onclick="imgDel('${fid}','${id}')">✕</b></span>`).join('');
+}
+function imgDel(fid, id) {
+  const f = document.getElementById(fid); if (!f) return;
+  f.value = f.value.replace('[图片:' + id + ']', '').replace(new RegExp('\\[文件:' + id + '\\|[^\\]]*\\]'), '').replace(/\s{2,}/g, ' ').trim(); imgThumbs(fid);
+}
+function imgScan() {   // 每次画面重画后：给输入框补「📷 加图片」，把小图补上
+  document.querySelectorAll('input[id], textarea[id]').forEach(el => {
+    if (!IMG_FIELD.test(el.id) || document.getElementById('rqpk_' + el.id)) return;
+    const host = el.parentElement && el.parentElement.matches('.row2,.stk') ? el.parentElement : el;
+    const w = document.createElement('div');
+    w.className = 'rqpk'; w.id = 'rqpk_' + el.id;
+    w.innerHTML = `<label>📷 加图片・截图<input type="file" accept="image/*" multiple onchange="imgUp(this,'${el.id}')"></label> <label>📎 传资料<input type="file" accept="${FILE_ACCEPT}" multiple onchange="fileUp(this,'${el.id}')"></label><span id="rqst_${el.id}"></span><div class="rqths" id="rqth_${el.id}"></div>`;
+    host.insertAdjacentElement('afterend', w);
+    el.addEventListener('input', () => imgThumbs(el.id));
+    imgThumbs(el.id);
+  });
+  imgLoad();
+}
+(() => {
+  const css = document.createElement('style');
+  css.textContent = '.rqimg{display:inline-block;max-width:150px;max-height:150px;min-width:48px;min-height:48px;margin:4px 4px 0 0;border-radius:8px;border:1px solid var(--line,#ddd);background:var(--soft,#f1f5f9);object-fit:cover;vertical-align:top;cursor:zoom-in}'
+    + '.rqimg.rqbad{cursor:default;font-size:12px}'
+    + '.rqfile{display:inline-block;margin:4px 4px 0 0;padding:6px 10px;border-radius:8px;border:1px solid var(--line,#ddd);background:var(--soft,#f1f5f9);color:var(--brand,#2563eb);font-weight:700;cursor:pointer;word-break:break-all}'
+    + '.rqth .rqfile{padding-right:26px}'
+    + '.rqpk{margin-top:6px;font-size:14px}.rqpk label{display:inline-block;padding:7px 12px;border-radius:10px;border:1.5px dashed var(--brand,#2563eb);color:var(--brand,#2563eb);font-weight:700;cursor:pointer}'
+    + '.rqpk input[type=file]{display:none}.rqpk span{margin-left:8px;opacity:.8}.rqths{margin-top:2px}.rqth{position:relative;display:inline-block}'
+    + '.rqth b{position:absolute;top:0;right:0;background:rgba(0,0,0,.6);color:#fff;border-radius:0 8px 0 8px;padding:0 6px;cursor:pointer}'
+    + '.rqbig{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#fff;font-size:13px}'
+    + '.rqbig img{max-width:96vw;max-height:88vh;object-fit:contain;border-radius:6px}';
+  document.head.appendChild(css);
+  let t = 0;
+  new MutationObserver(() => { clearTimeout(t); t = setTimeout(imgScan, 60); }).observe(document.body, { childList: true, subtree: true });
+  setTimeout(imgScan, 300);
+})();
 </script>
 </body>
 </html>
