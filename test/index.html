@@ -571,6 +571,7 @@ function renderXq() {
     + `提了以后：<b>Claude 一般 30 分钟内做好</b>，先放<b>测试版</b> → <b>你们先看</b>，还要改就写意见、满意就按「交股东」 → <b>股东按「上线」</b> → 大家手机自动更新。写不清楚的，Claude 会在下面问你。</div>`
     + `<textarea id="xqv" placeholder="写在这里（最多 1000 字）：哪一页、想改成什么样" maxlength="1000"></textarea>`
     + `<button class="xbtn" onclick="xqSend()">发送</button>${xqOpen ? '' : xqMsg}</div>`;
+  if (xqApp() === 'yy') h += renderQrk();   // 12/4 Y12 有楽町 谷歌评论二维码桌卡
   if (!XQ) return h + `<div class="card"><div class="note">${xqBusy ? '读取中…' : esc(xqErr || '还没有数据')}</div></div></div>`;
   const rows = (XQ.rows || []).filter(r => !isChat(r)), wait = rows.filter(r => r.st === '做好待确认'), boss = rows.filter(r => r.st === '等老板定'), dept = rows.filter(r => r.st === '部门确认中');
   if (xqErr) h += `<div class="note" style="color:var(--warn)">${esc(xqErr)}</div>`;
@@ -609,6 +610,105 @@ function renderXq() {
       + (xqOpen === r.id ? xqMsg : '') + '</div>';
   }).join('') : '<div class="note">还没有。</div>') + '</div>' + (xqOpen ? '' : '') + '</div>';
   return h;
+}
+
+/* 12/4 运营部 曾 Y12：稲ノ和 有楽町店 14 桌的谷歌评论二维码桌卡（和风横式 A6・1番〜14番・日语），员工自己在这里下载 PNG。
+   版面和电脑 运营部\谷歌好评二维码\做二维码.py 同一套坐标（1748×1240＝A6 横 300dpi），改一边要改另一边。
+   二维码点阵由 做二维码.py --js 算好（纠错 Q，37×37，每行十六进制），网页只照着画、不放链接文字。扫出来是有楽町店的 Google 店铺页。 */
+const QRK = { n1: '稲ノ和', n2: '有楽町店', file: '有楽町', tables: 14,
+  m: '1fc769de7f,1049c7c141,175685e65d,1746cb395d,175a683a5d,1053d59d41,1fd555557f,0009d5a400,0957638eb4,0022e861b8,1c6646ad9c,1328b8e48c,04edbf93cc,0123cdf2b4,06d4b73f5c,17115b56c5,0e7ca950ee,0e85350f38,0a77970e20,113d7a94a5,075a5ee645,10362fb29a,09e6153f8e,189da5896c,04cc62ca4d,1e89b52cb4,005a8eff9c,06010ca74d,195cbd83fd,0013f56318,1fccbef55c,104cd39715,17536d01fe,1746465c4e,174d52334e,10574be6a6,1fc6188687' };
+const QRK_F = '"Yu Mincho","YuMincho","Hiragino Mincho ProN","Noto Serif JP","Noto Serif CJK JP",serif';
+let qrkOpen = false, qrkPrev = [], qrkBusy = false, qrkMsg = '';
+function qrkDraw(cv, n) {
+  const W = 1748, H = 1240, BG = '#f7f3e8', INK = '#1e1e1e', SHU = '#b7282e', WAVE = '#ddd2b8';
+  const c = cv.getContext('2d'), k = cv.width / W;
+  c.setTransform(k, 0, 0, k, 0, 0);
+  c.fillStyle = BG; c.fillRect(0, 0, W, H);
+  const bx0 = 58, by0 = 1040, bx1 = W - 58, by1 = H - 58, r = 44;
+  c.save(); c.beginPath(); c.rect(bx0, by0, bx1 - bx0, by1 - by0); c.clip();
+  c.lineWidth = 2; c.strokeStyle = WAVE;
+  for (let row = 0, y = -r; y < by1 - by0 + r; y += r / 2, row++) {
+    for (let x = -r + (row % 2 ? r : 0); x < bx1 - bx0 + r; x += 2 * r) {
+      const cx = bx0 + x, cy = by0 + y;
+      c.fillStyle = BG; c.beginPath(); c.arc(cx, cy, r, 0, 2 * Math.PI); c.fill();
+      [1, 0.78, 0.56, 0.34].forEach(t => { c.beginPath(); c.arc(cx, cy, r * t - 1, 0, 2 * Math.PI); c.stroke(); });
+    }
+  }
+  c.restore();
+  c.strokeStyle = WAVE; c.lineWidth = 2; c.beginPath(); c.moveTo(bx0, by0 + 1); c.lineTo(bx1, by0 + 1); c.stroke();
+  c.strokeStyle = INK; c.lineWidth = 5; c.strokeRect(42.5, 42.5, W - 85, H - 85);
+  c.strokeStyle = SHU; c.lineWidth = 2; c.strokeRect(59, 59, W - 118, H - 118);
+  const sx = 300, sy = 330, R = 160;
+  c.lineWidth = 9; c.beginPath(); c.arc(sx, sy, R - 4.5, 0, 2 * Math.PI); c.stroke();
+  c.lineWidth = 2; c.beginPath(); c.arc(sx, sy, R - 16, 0, 2 * Math.PI); c.stroke();
+  const fn = '600 ' + (n < 10 ? 150 : 130) + 'px ' + QRK_F, fb = '600 84px ' + QRK_F;
+  c.textBaseline = 'alphabetic'; c.textAlign = 'left'; c.fillStyle = SHU;
+  c.font = fn; const wn = c.measureText(String(n)).width;
+  c.font = fb; const wb = c.measureText('番').width;
+  const x0 = sx - (wn + 6 + wb) / 2;
+  c.font = fn; c.fillText(String(n), x0, sy + 52);
+  c.font = fb; c.fillText('番', x0 + wn + 6, sy + 52);
+  c.fillStyle = INK;
+  c.font = '600 120px ' + QRK_F; c.fillText(QRK.n1, 500, 352);
+  c.font = '400 64px ' + QRK_F; c.fillText(QRK.n2, 506, 440);
+  c.fillStyle = SHU; c.fillRect(120, 538.5, 740, 3); c.fillRect(481.5, 531.5, 17, 17);
+  c.textAlign = 'center'; c.fillStyle = INK;
+  c.font = '400 52px ' + QRK_F; c.fillText('ご来店ありがとうございます', 490, 645);
+  c.font = '400 46px ' + QRK_F; c.fillText('よろしければ Google で', 490, 765); c.fillText('ご感想をお聞かせください', 490, 835);
+  const QX = 908, QY = 170, QS = 720, mid = QX + QS / 2;
+  c.fillStyle = SHU; c.font = '600 38px ' + QRK_F; c.fillText('Google クチコミ', mid, 135);
+  c.strokeStyle = SHU; c.lineWidth = 2; c.strokeRect(897, 159, 742, 742);
+  c.fillStyle = INK; c.font = '400 30px ' + QRK_F; c.fillText('スマートフォンのカメラで読み取ってください', mid, 965);
+  c.fillStyle = '#fff'; c.fillRect(QX, QY, QS, QS);
+  const rows = QRK.m.split(','), N = rows.length, cell = Math.floor(QS / (N + 8)), pad = (QS - cell * N) / 2;
+  c.fillStyle = '#000';
+  rows.forEach((hx, i) => {
+    const b = hx.split('').map(h => parseInt(h, 16).toString(2).padStart(4, '0')).join('').slice(-N);
+    for (let j = 0; j < N; j++) if (b[j] === '1') c.fillRect(QX + pad + j * cell, QY + pad + i * cell, cell, cell);
+  });
+}
+async function qrkFonts() { try { await Promise.all([document.fonts.load('600 100px ' + QRK_F, '稲番'), document.fonts.load('400 50px ' + QRK_F, 'ご')]); } catch (e) {} }
+async function qrkMake() {
+  if (qrkBusy || qrkPrev.length) return; qrkBusy = true;
+  await qrkFonts();
+  for (let n = 1; n <= QRK.tables; n++) {
+    const cv = document.createElement('canvas'); cv.width = 437; cv.height = 310;
+    qrkDraw(cv, n); qrkPrev[n] = cv.toDataURL('image/png');
+    const im = document.querySelector('img[data-qrk="' + n + '"]'); if (im) im.src = qrkPrev[n];
+  }
+  qrkBusy = false;
+}
+function qrkBlob(n) {
+  return qrkFonts().then(() => new Promise(ok => { const cv = document.createElement('canvas'); cv.width = 1748; cv.height = 1240; qrkDraw(cv, n); cv.toBlob(ok, 'image/png'); }));
+}
+async function qrkDl(n) {
+  const b = await qrkBlob(n), u = URL.createObjectURL(b), a = document.createElement('a');
+  a.href = u; a.download = QRK.file + '_' + n + '番.png'; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 60000);
+}
+async function qrkAll() {
+  qrkMsg = '<div class="note">下载中…（浏览器问「允许下载多个文件」请按允许）</div>'; render();
+  for (let n = 1; n <= QRK.tables; n++) { await qrkDl(n); await new Promise(r => setTimeout(r, 700)); }
+  qrkMsg = `<div class="ok">✓ ${QRK.tables} 张都下载了（看「下载」文件夹）</div>`; render();
+}
+async function qrkView(n) {
+  const u = URL.createObjectURL(await qrkBlob(n)), el = document.createElement('div');
+  el.style.cssText = 'position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;gap:10px;color:#fff;font-size:14px';
+  el.innerHTML = `<img src="${u}" style="max-width:100%;max-height:80vh;background:#fff"><div>长按图片可以保存（${n}番）・点空白处关闭</div>`;
+  el.onclick = e => { if (e.target === el || e.target.tagName === 'DIV') { el.remove(); URL.revokeObjectURL(u); } };
+  document.body.appendChild(el);
+}
+function renderQrk() {
+  let h = `<div class="card" id="qrkcard"><div class="ct">🖨 谷歌评论二维码桌卡（有楽町）</div><div class="note">稲ノ和 有楽町店 ${QRK.tables} 桌用：和风横式 A6（148×105mm），1番〜${QRK.tables}番，日语。客人扫码打开有楽町店的 Google 页，点「クチコミ」写评论。14 张是同一个码，桌号只是方便摆放。</div>`;
+  if (!qrkOpen) return h + `<button class="xbtn sub" onclick="qrkOpen=true;render();qrkMake()">打开：预览・下载</button></div>`;
+  h += `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:8px">`;
+  for (let n = 1; n <= QRK.tables; n++) {
+    h += `<div><img data-qrk="${n}" src="${qrkPrev[n] || ''}" alt="${n}番" onclick="qrkView(${n})" style="display:block;width:100%;aspect-ratio:1748/1240;background:#f7f3e8;border:1px solid var(--line);border-radius:4px;cursor:pointer">`
+      + `<button class="xbtn sub" style="margin-top:4px;padding:8px" onclick="qrkDl(${n})">⬇ ${n}番</button></div>`;
+  }
+  return h + `</div><button class="xbtn" onclick="qrkAll()">⬇ ${QRK.tables} 张全部下载（PNG）</button>${qrkMsg}`
+    + `<div class="note">💻 建议用电脑下载打印，字体最好看：A6 纸直接印（实际尺寸・无边距），或 A4 横放一页排 4 张再裁开。<br>📱 手机下载不了：点图片打开大图，长按保存。<br>⚠️ 不要加「好评送礼」「★5 送饮料」这类话，Google 禁止，会被删评论、店铺受罚。</div>`
+    + `<div class="note"><a class="lnk" onclick="qrkOpen=false;render()">收起</a></div></div>`;
 }
 
 // ================= 🎫 评价单菜品 =================
