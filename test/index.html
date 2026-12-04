@@ -288,7 +288,7 @@ function navBack() { if (NAVS.length) history.back(); else { const f = navTop();
   addEventListener('touchcancel', () => { on = false; hide(); }, { passive: true });
 })();
 
-const APPV = 'yunying-v77';   // 独立 APP 的版本号：和 sw.js 的 V 一起改（checkUpdate 用）
+const APPV = 'yunying-v80';   // 独立 APP 的版本号：和 sw.js 的 V 一起改（checkUpdate 用）
 const IN_KZ = /\/kongzhuo\//.test(location.pathname);
 const PVST = IN_KZ && (localStorage.getItem('asRole') === 'staff' || localStorage.getItem('asStaff') === '1');   // 11/19 老板在空桌一览点「👀 运营部画面／店长画面」→ 按店长权限看
 function exitPreview() { ['asRole', 'asStaff', 'last', 'acrq'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} }); location.href = './'; }
@@ -617,7 +617,20 @@ function renderXq() {
    版面和电脑 运营部\谷歌好评二维码\做二维码.py 同一套坐标（1748×1240＝A6 横 300dpi），改一边要改另一边。
    二维码点阵由 做二维码.py --js 算好（纠错 Q，37×37，每行十六进制），网页只照着画、不放链接文字。扫出来是有楽町店的 Google 店铺页。 */
 const QRK = { n1: '稲ノ和', n2: '有楽町店', file: '有楽町', tables: 14,
-  m: '1fc769de7f,1049c7c141,175685e65d,1746cb395d,175a683a5d,1053d59d41,1fd555557f,0009d5a400,0957638eb4,0022e861b8,1c6646ad9c,1328b8e48c,04edbf93cc,0123cdf2b4,06d4b73f5c,17115b56c5,0e7ca950ee,0e85350f38,0a77970e20,113d7a94a5,075a5ee645,10362fb29a,09e6153f8e,189da5896c,04cc62ca4d,1e89b52cb4,005a8eff9c,06010ca74d,195cbd83fd,0013f56318,1fccbef55c,104cd39715,17536d01fe,1746465c4e,174d52334e,10574be6a6,1fc6188687' };
+  m: ['1fd4eebc7f,1055b38441,17426fd55d,174a998b5d,174041b45d,10476c4541,1fd555557f,000a407300,0875e54983,0d2f2aea34,1be978de73,1a1722574b,02d275036a,1bb8a8e3a6,0fe5d14f99,19389fc19c,11c9b1dcd6,1f30e48220,0fcae9d245,05093765c2,00c37f6aff,01a4c06fb8,1f67860607,192d692660,04483d556b,1d9eb0a624,1663869767,1701ac02bc,14c2f65df6,00198f6918,1fde30ed5d,104d9e471a,174c009ff6,174a50186a,174582cca1,10533755f9,1fc5e425c9',
+    '1fd7efbc7f,1056b18441,17406dd55d,1748998b5d,1740c1b45d,1047ec4541,1fd555557f,000a007300,0875654983,072f5aea34,1fe958de73,1e1732574b,06d255036a,1bb0a8e3a6,0f6dd94f99,18bc9bc19c,105cbcdcd6,1f81e58220,0fd9ebd245,050a3465c2,00e37d6aff,01a4c06fb8,0767460607,112de92660,0e48bd556b,1b9ec0a624,1063b69767,17018c02bc,10c2f65df6,00198f6918,1fda38ed5d,104596471a,1745089ff6,174d50186a,174482dca1,10503775f9,1fc5e425c9',
+    '1fd5e8bc7f,1054b38441,17436ed55d,17489b8b5d,174041b45d,1047ec4541,1fd555557f,000ac07300,0875f54983,072f5aea34,1de948de73,1e1712574b,02d275036a,1bb0a8e3a6,0e61d94f99,18349fc19c,10d9b5dcd6,1f33e78220,0fdbe8d245,05083565c2,00c37d6aff,01a4406fb8,1767060607,012da92660,04482d556b,199ec0a624,1263b69767,1101bc02bc,10c2d65df6,0019876918,1fd234ed5d,10499e471a,17440c9ff6,174854186a,174682cca1,10523775f9,1fc5e425c9',
+    '1fd3efbc7f,1056b28441,17436cd55d,1748998b5d,1740c1b45d,10472c4541,1fd555557f,000ac07300,0875f54983,092f1aea34,1fe958de73,1c1732574b,06d275036a,1ab0a8e3a6,0e61d54f99,193893c19c,11c8b9dcd6,1fa7e68220,0fcaebd245,05293565c2,00e17f6aff,11a4406fb8,1f67060607,012da92660,0c487d556b,1f9ed0a624,1063869767,1301bc02bc,10c2f65df6,00118f6918,1fda3ced5d,104192471a,17490c9ff6,174e50186a,174682dca1,10533745f9,1fc7e425c9',
+    '1fd1e8bc7f,1054b08441,17406fd55d,17489b8b5d,174041b45d,10472c4541,1fd555557f,000a007300,0875654983,092f1aea34,1de948de73,1c1712574b,02d255036a,1ab0a8e3a6,0f6dd54f99,19b097c19c,114db0dcd6,1f15e48220,0fc8e8d245,052b3465c2,00c17f6aff,11a4c06fb8,0f67460607,112de92660,0648ed556b,1d9ed0a624,1263869767,15018c02bc,10c2d65df6,0011876918,1fd230ed5d,104d9a471a,1748089ff6,174b54186a,174482cca1,10513745f9,1fc7e425c9',
+    '1fd2e9bc7f,1057b28441,17426dd55d,174a9b8b5d,1740c1b45d,1047ac4541,1fd555557f,000a407300,0875e54983,032f6aea34,19e968de73,181702574b,06d275036a,1ab8a8e3a6,0fe5dd4f99,183493c19c,10d8bddcd6,1fa4e58220,0fdbead245,05283765c2,00e17d6aff,11a4c06fb8,1767860607,192d692660,0c486d556b,1b9ea0a624,1463b69767,1501ac02bc,14c2d65df6,0011876918,1fd638ed5d,104592471a,1741009ff6,174c54186a,174582dca1,10523765f9,1fc7e425c9',
+    '1fc0eebc7f,1055738841,1745fc9c5d,175a998b5d,175208905d,1041b42441,1fd555557f,001a437f00,0bd1e700da,032f6aea34,1f7b31fae1,19913a36cd,02d255036a,16886bef96,07cd4f06bd,18bc97c19c,14cffdf844,1e90ffe3a6,0fd9e9d245,091af569f2,09e5ef23db,11a4406fb8,03f58f2295,08ab3147e6,0648fd556b,15ae63aa14,1f4724de43,13019c02bc,1050bf79f4,001797091e,1fce34ed5d,1059594b1a,175496d7f2,175950186a,1745cbe833,10562f047f,1fc7e425c9',
+    '1fd1efbc7f,1056b38441,17426ed55d,174a9b8b5d,174041b45d,1047ec4541,1fd555557f,000a807300,0875254983,0f2f2aea34,1be968de73,1c1732574b,02d275036a,1ab8a0e3a6,0fedd14f99,19309fc19c,11c1b8dcd6,1f17e48220,0fc8ead245,051a3565c2,00e37d6aff,01a4c06fb8,1767860607,112de92660,04487d556b,119e90a624,1063b69767,11018c02bc,10c2d65df6,0011876918,1fd234ed5d,10459a471a,17480c9ff6,174a50186a,174682dca1,10523755f9,1fc5e405c9',
+    '1fd3e8bc7f,1054b18441,17416dd55d,174a998b5d,1740c1b45d,1047ec4541,1fd555557f,000a407300,0875b54983,0f2f2aea34,19e978de73,1c1712574b,06d255036a,1ab8a0e3a6,0ee1d14f99,19b89bc19c,1144b1dcd6,1fa5e68220,0fcae9d245,05183465c2,00c37d6aff,01a4406fb8,0767c60607,012da92660,0e48ed556b,139e90a624,1263b69767,1701bc02bc,10c2f65df6,00118f6918,1fda38ed5d,104992471a,1749089ff6,174f54186a,174482cca1,10503755f9,1fc5e405c9',
+    '1fd6efec7f,1052b0b441,174c6ce55d,174485ab5d,1744e1b45d,10473c4541,1fd555557f,000a707300,0875554983,0f2f5aea34,09e928de73,1e1742574b,06c315036a,12a9e163a6,0f41d48f99,182296019c,105ab79cd6,1fb6e9d220,0e6be1f245,042a3355c1,00cd754afc,03a0446fb8,1567760607,132d792660,04483d556b,139ec0a624,1663069767,15014c02bc,14d2575df6,001b84e918,1fdd3a2d5d,104795871a,174b01cff6,174659786a,174b85cca1,10533c55f9,1fc5e225c9',
+    '1fd434817f,104b933641,174f6fe55d,1748f46c5d,1754e1b45d,105f9cc741,1fd555557f,000250f100,0fe5054931,0c333b2d28,09e908de73,1e1f42d543,0b75ee6edc,10a1c9e1ae,0ecdd48f99,1e32efc680,11deba9cd6,1d9cca5028,03cc398ff3,063210d7c9,00cd754afc,04bc35a8a4,1d67f60607,192599a468,01fea638dd,1796b0242c,1263369767,141d2dc5a0,14d2775df6,001bac6b10,1fdbed415b,105fb90512,175709cff6,175d2cbf76,175a85cca1,105a1cd7f1,1fc139487f',
+    '1fd4efec7f,1052b1b441,174f6fe55d,174687ab5d,1744e1b45d,10477c4541,1fd555557f,000af07300,0875454983,0d2f6aea34,09e928de73,1e1752574b,02c315036a,13a1e163a6,0fcdd48f99,19ae96019c,10dab79cd6,1fa7eed220,0e6be2f245,04083075c1,00ed774afc,13a0446fb8,0567b60607,032db92660,0448ad556b,119ed0a624,1063069767,17016c02bc,10d2775df6,001b8ce918,1fdd362d5d,10439d871a,174209cff6,17425d786a,174a85cca1,10513c55f9,1fc7e225c9',
+    '1fd634817f,104b923641,174c6ce55d,174af66c5d,1754e1b45d,105fdcc741,1fd555557f,0002d0f100,0fe5154931,0e330b2d28,09e908de73,1e1f52d543,0f75ee6edc,11a9c9e1ae,0e41d48f99,1fbeefc680,115eba9cd6,1d8dcd5028,03cc3a8ff3,061013f7c9,00ed774afc,14bc35a8a4,0d67360607,092559a468,01fe3638dd,1596a0242c,1463369767,161d0dc5a0,10d2575df6,001ba46b10,1fdbe1415b,105bb10512,175e01cff6,175928bf76,175b85cca1,10581cd7f1,1fc339487f',
+    '1fd431817f,1049933641,174d6fe55d,174af66c5d,175461b45d,105f1cc741,1fd555557f,000210f100,0fe5554931,02331b2d28,0be908de73,1c1f62d543,0b75ee6edc,11a9c1e1ae,0e4dd48f99,1f36e7c680,10cebe9cd6,1d2ac95028,03cf3a9ff3,063310c7c9,00cd774afc,04bcb5a8a4,1d67b60607,012519a468,03feb638dd,1b96d0242c,1663169767,161d2dc5a0,10d2575df6,0013ac6b10,1fd3e5415b,105fbd0512,175609cff6,17592cbf76,175885cca1,10581cd7f1,1fc339487f'] };
 const QRK_F = '"Yu Mincho","YuMincho","Hiragino Mincho ProN","Noto Serif JP","Noto Serif CJK JP",serif';
 let qrkOpen = false, qrkPrev = [], qrkBusy = false, qrkMsg = '';
 function qrkDraw(cv, n) {
@@ -661,7 +674,7 @@ function qrkDraw(cv, n) {
   c.strokeStyle = SHU; c.lineWidth = 2; c.strokeRect(897, 159, 742, 742);
   c.fillStyle = INK; c.font = '400 30px ' + QRK_F; c.fillText('スマートフォンのカメラで読み取ってください', mid, 965);
   c.fillStyle = '#fff'; c.fillRect(QX, QY, QS, QS);
-  const rows = QRK.m.split(','), N = rows.length, cell = Math.floor(QS / (N + 8)), pad = (QS - cell * N) / 2;
+  const rows = (Array.isArray(QRK.m) ? QRK.m[n - 1] : QRK.m).split(','), N = rows.length, cell = Math.floor(QS / (N + 8)), pad = (QS - cell * N) / 2;
   c.fillStyle = '#000';
   rows.forEach((hx, i) => {
     const b = hx.split('').map(h => parseInt(h, 16).toString(2).padStart(4, '0')).join('').slice(-N);
@@ -721,7 +734,7 @@ async function qrkView(n) {
   document.body.appendChild(el);
 }
 function renderQrk() {
-  let h = `<div class="card" id="qrkcard"><div class="ct">🖨 谷歌评论二维码桌卡（有楽町）</div><div class="note">稲ノ和 有楽町店 ${QRK.tables} 桌用：和风横式 A6（148×105mm），1番〜${QRK.tables}番，日语。客人扫码打开有楽町店的 Google 页，点「クチコミ」写评论。14 张是同一个码，桌号只是方便摆放。</div>`;
+  let h = `<div class="card" id="qrkcard"><div class="ct">🖨 谷歌评论二维码桌卡（有楽町）</div><div class="note">稲ノ和 有楽町店 ${QRK.tables} 桌用：和风横式 A6（148×105mm），1番〜${QRK.tables}番，日语。每桌一个码（能分桌）：客人扫码会记下桌号，再按按钮去 Google 写评论；评论每天 0:20・11:00 和扫码对一次桌号，在「📲 谷歌扫码」看。以前印的旧卡分不出桌，请换新卡。不要配「好评送礼」（Google 禁止）。</div>`;
   if (!qrkOpen) return h + `<button class="xbtn sub" onclick="qrkOpen=true;render();qrkMake()">打开：预览・下载</button></div>`;
   h += `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:8px">`;
   for (let n = 1; n <= QRK.tables; n++) {
