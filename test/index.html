@@ -691,6 +691,21 @@ async function qrkAll() {
   for (let n = 1; n <= QRK.tables; n++) { await qrkDl(n); await new Promise(r => setTimeout(r, 700)); }
   qrkMsg = `<div class="ok">✓ ${QRK.tables} 张都下载了（看「下载」文件夹）</div>`; render();
 }
+/* 12/4 Y12 补充「二维码可以发到我的桌面」：电脑 Chrome/Edge 可以自己选「桌面」，14 张直接存进去（不经过下载文件夹）。 */
+async function qrkSaveDir() {
+  let dir;
+  try { dir = await window.showDirectoryPicker({ mode: 'readwrite', startIn: 'desktop' }); } catch (e) { return; }
+  qrkMsg = '<div class="note">保存中…</div>'; render();
+  try {
+    let fd = dir; try { fd = await dir.getDirectoryHandle('有楽町_谷歌二维码桌卡', { create: true }); } catch (e) {}
+    for (let n = 1; n <= QRK.tables; n++) {
+      const f = await fd.getFileHandle(QRK.file + '_' + n + '番.png', { create: true }), w = await f.createWritable();
+      await w.write(await qrkBlob(n)); await w.close();
+    }
+    qrkMsg = `<div class="ok">✓ ${QRK.tables} 张已存到你选的地方的「有楽町_谷歌二维码桌卡」文件夹里</div>`;
+  } catch (e) { qrkMsg = '<div class="err">没存成：' + esc(String(e && e.message || e)) + '。请改用上面的「全部下载」，再从「下载」文件夹拖到桌面。</div>'; }
+  render();
+}
 async function qrkView(n) {
   const u = URL.createObjectURL(await qrkBlob(n)), el = document.createElement('div');
   el.style.cssText = 'position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;gap:10px;color:#fff;font-size:14px';
@@ -706,7 +721,8 @@ function renderQrk() {
     h += `<div><img data-qrk="${n}" src="${qrkPrev[n] || ''}" alt="${n}番" onclick="qrkView(${n})" style="display:block;width:100%;aspect-ratio:1748/1240;background:#f7f3e8;border:1px solid var(--line);border-radius:4px;cursor:pointer">`
       + `<button class="xbtn sub" style="margin-top:4px;padding:8px" onclick="qrkDl(${n})">⬇ ${n}番</button></div>`;
   }
-  return h + `</div><button class="xbtn" onclick="qrkAll()">⬇ ${QRK.tables} 张全部下载（PNG）</button>${qrkMsg}`
+  return h + `</div>` + (window.showDirectoryPicker ? `<button class="xbtn" onclick="qrkSaveDir()">🖥 ${QRK.tables} 张存到桌面（弹出窗口选「デスクトップ／桌面」）</button>` : '')
+    + `<button class="xbtn${window.showDirectoryPicker ? ' sub' : ''}" onclick="qrkAll()">⬇ ${QRK.tables} 张全部下载（PNG）</button>${qrkMsg}`
     + `<div class="note">💻 建议用电脑下载打印，字体最好看：A6 纸直接印（实际尺寸・无边距），或 A4 横放一页排 4 张再裁开。<br>📱 手机下载不了：点图片打开大图，长按保存。<br>⚠️ 不要加「好评送礼」「★5 送饮料」这类话，Google 禁止，会被删评论、店铺受罚。</div>`
     + `<div class="note"><a class="lnk" onclick="qrkOpen=false;render()">收起</a></div></div>`;
 }
