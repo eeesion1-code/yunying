@@ -1196,27 +1196,34 @@ function hcCard() {
     ((R['核对'] || []).length ? '<br>核对：' + R['核对'].map(esc).join('<br>') : '') + '</p></div>';
   return h;
 }
-/* 12/5 运营部 陈 Y24 第 2 轮：店长月度分数（店长分数.py 的 k:'dz' 行，上个月）。只放各项分数和算式，不放卫生扣分项目。只读。 */
-let dzOpen = new Set();
+/* 12/5 运营部 陈 Y24 第 2・3 轮：店长・料理长月度分数（店长分数.py 的 k:'dz' 行，上个月；店＝店长、料＝料理长）。只放各项分数和算式，不放卫生扣分项目。只读。 */
+let dzOpen = new Set(), dzWho = '店';
 function dzCard() {
   const R = ((PJ && PJ.rows) || []).find(r => r.k === 'dz');
   if (!R) return '';
-  const rows = (R['店'] || []).filter(x => selOk(x[0]));
+  const hasCook = Array.isArray(R['料']);
+  if (!hasCook) dzWho = '店';
+  const cook = dzWho === '料', who = cook ? '料理长' : '店长';
+  const rows = (R[dzWho] || []).filter(x => selOk(x[0]));
   if (!rows.length) return '';
   const v = x => x == null ? '<span class="wn">待定</span>' : String(+(+x).toFixed(1));
-  let h = '<div class="sec"><h2>🏅 ' + +String(R['月']).slice(5) + ' 月店长分数<small>' + (SEL ? esc(SEL) : rows.length + ' 家店') + '・点店名看算式</small></h2>';
-  h += '<div class="card" style="overflow-x:auto;padding:6px 10px"><table class="tbl" style="font-size:12px"><tr><th>店・店长</th><th>卫生<br>30</th><th>好评差评<br>30</th><th>成本<br>20</th><th>本部<br>20</th><th>累计<br>加分</th><th>食べログ<br>加分</th><th>总分</th></tr>';
+  let h = '<div class="sec"><h2>🏅 ' + +String(R['月']).slice(5) + ' 月' + who + '分数<small>' + (SEL ? esc(SEL) : rows.length + ' 家店') + '・点店名看算式</small></h2>';
+  if (hasCook) h += '<div style="margin:0 0 6px">' + [['店', '👔 店长（前厅卫生）'], ['料', '🍳 料理长（后厨卫生）']].map(([k, t]) => '<button class="' + (dzWho === k ? 'on' : '') + '" style="margin-right:6px;padding:4px 10px;border-radius:14px;border:1px solid var(--line,#ccc);' + (dzWho === k ? 'background:var(--acc,#2a6);color:#fff' : 'background:transparent') + '" onclick="dzWho=' + jq(k) + ';dzOpen.clear();render()">' + t + '</button>').join('') + '</div>';
+  h += '<div class="card" style="overflow-x:auto;padding:6px 10px"><table class="tbl" style="font-size:12px"><tr><th>店・' + who + '</th><th>' + (cook ? '后厨' : '前厅') + '卫生<br>30</th><th>好评差评<br>30</th><th>成本<br>20</th><th>本部<br>20</th><th>累计<br>加分</th><th>食べログ<br>加分</th><th>总分</th></tr>';
   for (const x of rows) {
     const k = x[0], op = dzOpen.has(k), miss = x[2] == null || x[3] == null;
     h += '<tr onclick="dzOpen.has(' + jq(k) + ')?dzOpen.delete(' + jq(k) + '):dzOpen.add(' + jq(k) + ');render()" style="cursor:pointer"><td style="white-space:nowrap">' + (op ? '▾ ' : '▸ ') + esc(k) + (x[1] ? '<br><small style="color:var(--sub)">' + esc(x[1]) + '</small>' : '') + '</td><td>' + v(x[2]) + '</td><td>' + v(x[3]) + '</td><td>' + v(x[4]) + '</td><td>' + v(x[5]) + '</td><td>' + (x[6] ? '+' + x[6] : '0') + '</td><td>' + (x[7] ? '+' + x[7] : '0') + '</td><td><b>' + v(x[8]) + '</b>' + (miss ? '<br><small style="color:var(--sub);white-space:nowrap">缺项未计</small>' : '') + '</td></tr>';
     if (op) h += '<tr><td colspan="8" class="tyc" style="text-align:left;white-space:normal">' + esc(x[9] || '').split('；').join('<br>') + '</td></tr>';
   }
   h += '</table></div>';
+  const kd = R['核对'] || [];
+  if (kd.length && !SEL) h += '<div class="card" style="border-left:4px solid var(--warn);margin-top:8px"><b>🔍 和截图（10 月川崎2）核对</b>' + kd.map(t => '<div class="tyc" style="text-align:left;white-space:normal">' + esc(t) + '</div>').join('') + '</div>';
   const ko = R['口径'] || [];
-  if (ko.length && !SEL) h += '<div class="card" style="border-left:4px solid var(--warn);margin-top:8px"><b>🤔 口径待确认（请陈确认）</b>' + ko.map(t => '<div class="tyc">・' + esc(t) + '</div>').join('') + '</div>';
+  if (ko.length && !SEL) h += '<div class="card" style="margin-top:8px"><b>📝 说明（不对请在提需求里告诉我们）</b>' + ko.map(t => '<div class="tyc" style="text-align:left;white-space:normal">・' + esc(t) + '</div>').join('') + '</div>';
   const src = R['来源'] || {};
-  h += '<p class="note">算法：卫生＝30－这个月卫生检查（前厅＋后厨）扣分÷3.3，扣到 0；好评任务＝Google＋食べログ 好评（KA 表登记，店内无关差评不计入）目标 90＋差评×2，达标＝30－差评×3；累计加分＝（好评－目标）每 10 条 +5，不设上限；食べログ 月底分数 ≥3.30 每个店名 +5；成本・本部要求 按满分。' +
-    '店长名＝年涨评分表 ' + esc(String(src['店长'] || '')) + '，空着＝表上那个月没有。来源：' + esc(String(src['好差评'] || '')) + '・' + esc(String(src['卫生'] || '')) + '・食べログ ' + esc(String(src['食べログ'] || '')) + '（' + esc(String(R['读取'] || '').slice(5)) + ' 算）。</p></div>';
+  h += '<p class="note">算法：卫生＝30－这个月卫生检查' + (cook ? '后厨' : '前厅') + '扣分÷3.3，扣到 0（小数留 1 位）；好评任务＝30－差评×3（Google＋食べログ，KA 表登记，店内无关差评不计入；没差评不扣，好评没到 90 条先不扣）；累计加分＝（好评－90－差评×2）每 10 条 +5，不设上限；食べログ 月底分数 ≥3.30 每个店名 +5；成本・本部要求 按满分。' +
+    (cook ? '料理长的项目跟店长一样算（只有卫生用后厨），不对请告诉我们。' : '') +
+    who + '名＝年涨评分表 ' + esc(String(src['店长'] || '')) + '，空着＝表上那个月没有。来源：' + esc(String(src['好差评'] || '')) + '・' + esc(String(src['卫生'] || '')) + '・食べログ ' + esc(String(src['食べログ'] || '')) + '（' + esc(String(R['读取'] || '').slice(5)) + ' 算）。</p></div>';
   return h;
 }
 function stRow(s, pgs, rvs) {
