@@ -1145,6 +1145,7 @@ function renderPj() {
   h += badF.length ? '<div class="card">' + badF.slice(0, 20).map(r => sgWrap(rvCard(r, true), sgBox([rvId(r)], r['平台'] === 'Google' ? '回复了吗？写上怎么处理的和名字' : '处理了吗？写上怎么处理的和名字', { 店: r['店'], 摘: r['平台'] + ' ' + (r['星'] != null ? r['星'] + '分 ' : '') + String(r['内容'] || r['标题'] || '').slice(0, 50) }))).join('') + '</div>' + (badF.length > 20 ? '<p class="note">只列最新 20 条，还有 ' + (badF.length - 20) + ' 条在下面各店里看。</p>' : '')
     : '<div class="card empty" style="padding:16px">近 30 天没有差评 👍</div>';
   h += '<p class="note">差评（11/18 起和 KA广告部 发微信群的同一套标准）：不到 3 分的一律算；正好 3 分的，内容里有一句不满才算（一个抱怨都没有、或只打分没写内容的不算）；4〜5 星但内容里有不满、经人确认「算差评」的也算。红线＝程序按词挑的不满句子。📌 置顶＝店铺页上排第一条，客人一进去就看到，排在最前面。Google 差评店长 24 小时内回复。HPG 只有订过位的客人能写，最真实；HPG・食べログ 页面没有回复功能/看不到回复。</p></div>';
+  h += hcCard();
   // ③ 各店
   const pgBy = {}; D.pg.forEach(p => (pgBy[p['店']] = pgBy[p['店']] || []).push(p));
   const rvBy = {}; D.rv.forEach(r => (rvBy[r['店']] = rvBy[r['店']] || []).push(r));
@@ -1161,6 +1162,37 @@ function renderPj() {
     '<div class="seg">' + [['g', 'Google 分'], ['t', '食べログ 近期'], ['bad', '差评多'], ['area', '按地区']].map(([k, n]) => '<button class="' + (stSort === k ? 'on' : '') + '" onclick="stSort=' + jq(k) + ';LS.set(\'pjSort\',' + jq(k) + ');render()">' + n + '</button>').join('') + '</div>' +
     '<div class="card rows">' + sts.map(s => stRow(s, pgBy[s['店']] || [], rvBy[s['店']] || [])).join('') + '</div></div>';
   h += '<p class="note">' + esc(M['说明'] || '') + '<br>Google 不登录只看得到每家「关联度最高的 5 条」，看不到最新的：新增条数按评价数的增长算，新增差评按每天星级分布（几个 1 星、2 星…）的变化算（从 11/16 开始比）。<br>数据：各平台公开页面，电脑每天读一次（' + Object.entries(M['平台'] || {}).map(([k, v]) => k + ' ' + String(v).slice(5)).join('、') + '）。</p>';
+  return h;
+}
+/* 12/5 运营部 陈 Y24/Y23：KA 云端「各店评价业绩成本指标」每月三页（谷歌・食べログ・HPG）按店合计 好评・差评（评价汇总.py 的 k:'hc' 行，每月一行）。
+   好评＝每天「引导」＋「带照片评价」；差评＝「差评」格；「和店内无关的差评」不计入差评合计，单列。只读。 */
+let hcMonth = '';
+function hcCard() {
+  const all = ((PJ && PJ.rows) || []).filter(r => r.k === 'hc').sort((a, b) => a['月'].localeCompare(b['月']));
+  if (!all.length) return '';
+  const def = all.find(r => r['月'] === '2026-11') ? '2026-11' : all[all.length - 1]['月'];
+  const m = all.find(r => r['月'] === hcMonth) ? hcMonth : def;
+  const R = all.find(r => r['月'] === m), PL = ['Google', '食べログ', 'ホットペッパー'], AB = { 'Google': 'Google', '食べログ': '食べログ', 'ホットペッパー': 'HPG' };
+  const cur = TD.slice(0, 7);
+  const rows = (R['店'] || []).filter(x => selOk(x[0]));
+  const sum = i => rows.reduce((t, x) => t + ((x[2 + i] || [])[0] || 0), 0), sumB = i => rows.reduce((t, x) => t + ((x[2 + i] || [])[1] || 0), 0), sumN = i => rows.reduce((t, x) => t + ((x[2 + i] || [])[2] || 0), 0);
+  const cell = v => v ? '<td>' + (v[0] || 0) + ' / <span' + (v[1] ? ' class="dn"' : '') + '>' + (v[1] || 0) + '</span></td>' : '<td style="color:var(--sub)">—</td>';
+  const tot = x => [0, 1, 2].reduce((t, i) => t + ((x[2 + i] || [])[0] || 0), 0), totB = x => [0, 1, 2].reduce((t, i) => t + ((x[2 + i] || [])[1] || 0), 0), totN = x => [0, 1, 2].reduce((t, i) => t + ((x[2 + i] || [])[2] || 0), 0);
+  let h = '<div class="sec"><h2>📋 KA 登记的好评・差评<small>各店月合计・' + (SEL ? esc(SEL) : rows.length + ' 家店') + '</small></h2>';
+  if (all.length > 1) h += '<div class="seg">' + all.map(r => '<button class="' + (r['月'] === m ? 'on' : '') + '" onclick="hcMonth=' + jq(r['月']) + ';render()">' + +r['月'].slice(5) + ' 月' + (r['月'] === cur ? '（到今天）' : '') + '</button>').join('') + '</div>';
+  let owner = '';
+  h += '<div class="card" style="overflow-x:auto;padding:6px 10px"><table class="tbl" style="font-size:12px"><tr><th>店</th>' + PL.map(p => '<th>' + AB[p] + '<br>好 / 差</th>').join('') + '<th>好评<br>合计</th><th>差评<br>合计</th><th>店内无关<br>(不计入)</th></tr>';
+  for (const x of rows) {
+    if (!SEL && x[1] !== owner) { owner = x[1]; h += '<tr><td colspan="7" style="color:var(--sub);font-size:11px;padding-top:8px">负责人 ' + esc(owner) + '</td></tr>'; }
+    h += '<tr><td style="white-space:nowrap">' + esc(x[0]) + '</td>' + PL.map((p, i) => cell(x[2 + i])).join('') + '<td><b>' + tot(x) + '</b></td><td><b' + (totB(x) ? ' class="dn"' : '') + '>' + totB(x) + '</b></td><td style="color:var(--sub)">' + (totN(x) || '') + '</td></tr>';
+  }
+  if (rows.length > 1) h += '<tr style="font-weight:600"><td>合计</td>' + PL.map((p, i) => '<td>' + sum(i) + ' / ' + sumB(i) + '</td>').join('') + '<td>' + rows.reduce((t, x) => t + tot(x), 0) + '</td><td>' + rows.reduce((t, x) => t + totB(x), 0) + '</td><td>' + rows.reduce((t, x) => t + totN(x), 0) + '</td></tr>';
+  h += '</table></div>';
+  const ask = R['待确认'] || [];
+  if (ask.length && !SEL) h += '<div class="card" style="border-left:4px solid var(--warn);margin-top:8px"><b>🤔 待确认 ' + ask.length + ' 处</b>' + ask.map(t => '<div class="tyc">' + esc(t) + '</div>').join('') + '</div>';
+  h += '<p class="note">来源：KA 云端「各店评价业绩成本指标」' + esc(m.replace('-', '.').slice(2)) + ' 月的 ' + (R['平台'] || []).map(p => AB[p] || p).join('・') + ' 页（' + esc(R['来源'] || '') + '，' + esc(String(R['读取'] || '').slice(5)) + ' 汇总，每天 12 点跟着评价页更新）。' +
+    '好评＝每天「引导」＋「带照片评价」（和表上好评累计同算法）；差评＝「差评」格；「和店内无关的差评」不计入差评合计，最后一列单列。两个品牌页的店加在一起；— ＝那个平台的页上没有这家店。这是店里登记的数，和平台页面上实际读到的条数（上面）不一定一样。' +
+    ((R['核对'] || []).length ? '<br>核对：' + R['核对'].map(esc).join('<br>') : '') + '</p></div>';
   return h;
 }
 function stRow(s, pgs, rvs) {
