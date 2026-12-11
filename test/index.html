@@ -365,12 +365,13 @@ async function load() {
     else if (owner || (d && !d.error)) hrErr = '读不到人事评价（后台还没部署新版本）';
   }
   if (HRONLY && HR_TABS.indexOf(tab) < 0) tab = 'hr';
-  if (!owner && tab !== 'pj' && tab !== 'ty' && tab !== 'yc' && tab !== 'qr' && tab !== 'rk' && tab !== 'cl' && tab !== 'xq' && tab !== 'rvd') tab = 'pj';
+  if (!owner && tab !== 'pj' && tab !== 'ty' && tab !== 'yc' && tab !== 'qr' && tab !== 'rk' && tab !== 'cl' && tab !== 'xq' && tab !== 'rvd' && tab !== 'jiu') tab = 'pj';
   LOADING = false; lastLoad = Date.now();
   renderSoon();
   if (tab === 'qr') loadQr();
   if (tab === 'rk') loadRk();
   if (tab === 'rvd') loadRvd();
+  if (tab === 'jiu') loadJiu();
   if (tab === 'xq') loadXq(); else setTimeout(() => loadXq(), 2500);   // 12/3 打开 APP 也读一次需求：刚上线的要提醒（upNotice）
   if (!HRONLY) loadYcd();
 }
@@ -392,20 +393,20 @@ function saveKey() { const v = $('kin').value.trim(); if (!v) return; K = v; LS.
 function changeKey() { showKey(''); }
 
 // ---------- 公共 ----------
-function setTab(t) { if (t === 'vz') { location.href = '/kongzhuo/vz.html'; return; } if (HRONLY && HR_TABS.indexOf(t) < 0) t = 'hr'; progScroll(); const pv = tab; if (pv !== t) navPush('tab', () => setTab(pv)); tab = t; LS.set('pjTab', t); render(); window.scrollTo(0, 0); if (t === 'qr') loadQr(); if (t === 'rk') loadRk(); if (t === 'rvd') loadRvd(); if (t === 'xq') loadXq(); if (!HRONLY) loadYcd(); }
+function setTab(t) { if (t === 'vz') { location.href = '/kongzhuo/vz.html'; return; } if (HRONLY && HR_TABS.indexOf(t) < 0) t = 'hr'; progScroll(); const pv = tab; if (pv !== t) navPush('tab', () => setTab(pv)); tab = t; LS.set('pjTab', t); render(); window.scrollTo(0, 0); if (t === 'qr') loadQr(); if (t === 'rk') loadRk(); if (t === 'rvd') loadRvd(); if (t === 'jiu') loadJiu(); if (t === 'xq') loadXq(); if (!HRONLY) loadYcd(); }
 function render() {
   progScroll();   // v56：重画后页面变短时浏览器自己调的滚动不算「人在滑」
   SGK = []; NQK = []; SGC = [];   // 签名栏・待确认的编号表，每次重画重来
   if (BLOCKED) return;
   const ycN = ycBad().length;   // 11/16 预约异常：有订不了的页面就在按钮上显示几处
-  const tabs = HRONLY ? [['hr', '👔 人事'], ['hy', '🧹 卫生'], ['vz', '🛂 签证名簿']] : [['sv', '💴 集团营业额'], ['kc', '📦 库存'], ['pj', '⭐ 评价'], ['qr', '📲 谷歌扫码'], ['ty', '📅 预约'], ['rk', '🔁 回头客'], ['rvd', '🎫 评价单菜品'], ['cl', '📝 处理记录'], ['yc', '🚨 预约异常' + (ycN ? ' <b style="color:#fff;background:var(--bad);border-radius:9px;padding:0 6px;font-size:12px">' + ycN + '</b>' : '')], ...(owner ? [['hr', '👔 人事'], ['sy', '👤 社员'], ['hy', '🧹 卫生']] : [])];
+  const tabs = HRONLY ? [['hr', '👔 人事'], ['hy', '🧹 卫生'], ['vz', '🛂 签证名簿']] : [['sv', '💴 集团营业额'], ['kc', '📦 库存'], ['pj', '⭐ 评价'], ['qr', '📲 谷歌扫码'], ['ty', '📅 预约'], ['rk', '🔁 回头客'], ['rvd', '🎫 评价单菜品'], ['jiu', '🍸 指定酒销量'], ['cl', '📝 处理记录'], ['yc', '🚨 预约异常' + (ycN ? ' <b style="color:#fff;background:var(--bad);border-radius:9px;padding:0 6px;font-size:12px">' + ycN + '</b>' : '')], ...(owner ? [['hr', '👔 人事'], ['sy', '👤 社员'], ['hy', '🧹 卫生']] : [])];
   { const xb = $('xqb'); if (xb) xb.className = 'xqb' + (tab === 'xq' ? ' on' : ''); }
   { const h1 = document.querySelector('header h1'); if (h1 && h1.textContent !== (HRONLY ? '人事部' : '运营部')) h1.textContent = HRONLY ? '人事部' : '运营部'; }   // 11/20 人事部密码
   $('tabs').innerHTML = tabs.map(([k, n]) => '<button class="' + (tab === k ? 'on' : '') + '" onclick="setTab(' + jq(k) + ')">' + n + '</button>').join('');
-  const at = tab === 'xq' ? (XQ && XQ.now) : tab === 'rk' ? (RK && RK.at) : tab === 'rvd' ? (RVD && RVD.at) : tab === 'qr' ? (QRD && QRD.updated) : tab === 'pj' || tab === 'ty' || tab === 'yc' ? (PJ && PJ.at) : (HR && HR.at);
+  const at = tab === 'xq' ? (XQ && XQ.now) : tab === 'rk' ? (RK && RK.at) : tab === 'rvd' ? (RVD && RVD.at) : tab === 'jiu' ? (JIU && JIU.at) : tab === 'qr' ? (QRD && QRD.updated) : tab === 'pj' || tab === 'ty' || tab === 'yc' ? (PJ && PJ.at) : (HR && HR.at);
   $('at').textContent = (at ? at.slice(5).replace('-', '/') + ' 更新' : '') + (tab === 'rk' ? (rkBusy ? '・读取最新中…' : '') : tab === 'qr' ? (qrBusy ? '・读取最新中…' : '') : LOADING ? '・读取最新中…' : (pjErr && tab !== 'hr' && tab !== 'sy' && tab !== 'hy') ? '・⚠ 没读到最新（显示的是上次的）' : '');
-  { const sb = tab !== 'hr' && tab !== 'sy' && tab !== 'hy' && tab !== 'xq' && tab !== 'sv' && tab !== 'kc' ? selBar() : '', sh = $('selh'); if (sh && sh.innerHTML !== sb && !(document.activeElement && sh.contains(document.activeElement))) sh.innerHTML = sb; }   // v55：店铺选择放进顶上固定栏，往下滑也一直在
-  patchMain((tab === 'hr' ? renderHr() : tab === 'sy' ? renderSy() : tab === 'hy' ? renderHy() : tab === 'ty' ? renderTy() : tab === 'yc' ? renderYc() : tab === 'qr' ? renderQr() : tab === 'rk' ? renderRk() : tab === 'rvd' ? renderRvd() : tab === 'cl' ? renderCl() : tab === 'xq' ? renderXq() : tab === 'sv' ? renderSv() : tab === 'kc' ? renderKcF() : renderPj()) +
+  { const sb = tab !== 'hr' && tab !== 'sy' && tab !== 'hy' && tab !== 'xq' && tab !== 'sv' && tab !== 'kc' && tab !== 'jiu' ? selBar() : '', sh = $('selh'); if (sh && sh.innerHTML !== sb && !(document.activeElement && sh.contains(document.activeElement))) sh.innerHTML = sb; }   // v55：店铺选择放进顶上固定栏，往下滑也一直在
+  patchMain((tab === 'hr' ? renderHr() : tab === 'sy' ? renderSy() : tab === 'hy' ? renderHy() : tab === 'ty' ? renderTy() : tab === 'yc' ? renderYc() : tab === 'qr' ? renderQr() : tab === 'rk' ? renderRk() : tab === 'rvd' ? renderRvd() : tab === 'jiu' ? renderJiu() : tab === 'cl' ? renderCl() : tab === 'xq' ? renderXq() : tab === 'sv' ? renderSv() : tab === 'kc' ? renderKcF() : renderPj()) +
     '<div class="foot"><a onclick="changeKey()">🔑 换密码（股东 / 店长 / 人事部）</a>' + (IN_KZ ? '' : '　版本 ' + APPV.replace('yunying-v', '')) + '</div>');
   svShow(); kcShow();
 }
@@ -830,6 +831,62 @@ function renderRvd() {
       (op ? tbl(r.d.slice(0, 150), false) + rvdOrders(r) : '<div class="tyc" style="margin-top:4px">前 3：' + r.d.slice(0, 3).map(x => esc(x[0]) + ' ' + fmt(x[1]) + ' 份').join('・') + '</div>') + '</div>';
   }).join('') + '</div>';
   h += '<p class="note">📌 怎么看：评价单＝用了评价优惠（レビュアー割引・口コミ・食べログレビュー等，和取消日报「评价优惠」同一个判断）的单，一张单＝一组客人。份数＝这些单里点的数量；金额・消费＝菜单价×份数（还没扣优惠），实付＝消费－评价优惠。お通し・0 円的饮料人数行也照收银原样列出。每天 12 点取消日报做完后更新，到前一天为止。来源：' + esc(m.src || '收银资料') + '。</p></div>';
+  return h;
+}
+
+// ================= 🍸 指定酒销量 =================
+// 12/11 提需求 Y26（运营部 本部 曾）：TEAジン・ワンカップミニ大吟醸・ホワイトティースパークリング・4 杯「〜の魔法」各店 11/1 起累计＋当日（最近一个营业日）。
+// 电脑 运营部\指定酒销量\指定酒销量.py（取消日报系统 history\item_sales_all.csv＝后台点单，单点・已取消不算）写云端「指定酒销量」页 → 后台 what=jiu（股东・运营部密码）。
+// 行：jium＝说明（from・day・items・names・other）、jiu＝每店（s・c 累计・d 当日・tc・td・rank・nodata）、jiud＝每天全店合计。只放杯数，不含金额。只放内存。
+let JIU = null, jiuBusy = false, jiuErr = '', jiuMode = LS.get('jiuMode', 'st'), jiuItem = LS.get('jiuItem', '');
+async function loadJiu() {
+  if (jiuBusy || HRONLY) return;
+  jiuBusy = true; jiuErr = ''; if (tab === 'jiu') renderSoon();
+  try {
+    const d = await api('jiu');
+    if (d && Array.isArray(d.rows)) JIU = d;
+    else if (d && d.error === 'owner') jiuErr = '这个密码看不到指定酒销量（股东・运营部密码才看得到）';
+    else jiuErr = '后台还没开「指定酒销量」数据口（电脑已经在算，股东开好后台就看得到）';
+  } catch (e) { jiuErr = '网络不通，指定酒销量读不到'; }
+  jiuBusy = false;
+  if (tab === 'jiu') renderSoon();
+}
+function jiuSet(k, v) { if (k === 'm') { jiuMode = v; LS.set('jiuMode', v); } else { jiuItem = v; LS.set('jiuItem', v); } render(); }
+function renderJiu() {
+  const R = (JIU && JIU.rows) || [], m = R.find(r => r.k === 'jium') || {}, S = R.filter(r => r.k === 'jiu').sort((a, b) => (a.rank || 0) - (b.rank || 0)), D = R.filter(r => r.k === 'jiud').sort((a, b) => a.day.localeCompare(b.day));
+  if (!S.length) return '<div class="sec"><p class="note">' + esc(jiuErr || (jiuBusy ? '读取中…' : '还没有指定酒销量数据')) + '</p></div>';
+  const IT = (m.items || []).map(x => x.n), sn = n => /の魔法$/.test(n) ? esc(n.replace(/の魔法$/, '')) + '<br><small>の魔法</small>' : esc(n.replace('ワンカップミニ大吟醸', 'ワンカップ').replace('ホワイトティースパークリング', 'ホワイトティー')), md = s => String(s || '').slice(5).replace('-', '/');
+  const tot = n => S.reduce((t, r) => t + ((r.c || {})[n] || 0), 0), totD = n => S.reduce((t, r) => t + ((r.d || {})[n] || 0), 0);
+  const SOLD = IT.filter(n => tot(n) > 0), NONE = IT.filter(n => !tot(n));
+  const TC = S.reduce((t, r) => t + r.tc, 0), TD = S.reduce((t, r) => t + r.td, 0);
+  let h = '<div class="sec"><h2>🍸 指定酒销量<small>' + esc(md(m.from)) + '〜' + esc(md(m.day)) + ' 累计・当日＝' + esc(md(m.day)) + '（最近一个营业日）</small></h2>';
+  if (jiuErr) h += '<p class="note wn">⚠ ' + esc(jiuErr) + '</p>';
+  h += '<div class="grid g3"><div class="card kpi"><span class="plat">有卖的店</span><br><b>' + S.length + '</b> 家</div>' +
+    '<div class="card kpi"><span class="plat">累计</span><br><b>' + fmt(TC) + '</b> 杯</div>' +
+    '<div class="card kpi"><span class="plat">当日 ' + esc(md(m.day)) + '</span><br><b>' + fmt(TD) + '</b> 杯</div></div>';
+  h += '<div class="tyc" style="margin:6px 0">' + [['st', '🏪 按店'], ['it', '🍹 按商品']].map(([k, n]) => '<button class="' + (jiuMode === k ? 'on' : '') + '" onclick="jiuSet(\'m\',\'' + k + '\')" style="margin-right:6px;padding:4px 10px' + (jiuMode === k ? ';background:#1d4ed8;color:#fff;border-color:#1d4ed8' : '') + '">' + n + '</button>').join('') + '</div>';
+  if (jiuMode === 'it') {
+    const cur = SOLD.includes(jiuItem) ? jiuItem : SOLD[0];
+    h += '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px">' + SOLD.map(n => '<button class="' + (n === cur ? 'on' : '') + '" onclick="jiuSet(\'i\',' + jq(n) + ')"' + (n === cur ? ' style="background:#1d4ed8;color:#fff;border-color:#1d4ed8"' : '') + '>' + esc(n) + ' ' + fmt(tot(n)) + '</button>').join('') + '</div>';
+    const L = S.filter(r => (r.c || {})[cur]).sort((a, b) => (b.c[cur] - a.c[cur]) || (((b.d || {})[cur] || 0) - ((a.d || {})[cur] || 0)));
+    h += '<div class="card" style="overflow-x:auto"><table class="tbl"><tr><th>名次</th><th style="text-align:left">店</th><th>当日</th><th>累计</th></tr>' +
+      L.map((r, i) => '<tr><td>' + (i + 1) + '</td><td style="text-align:left">' + esc(r.s) + '</td><td>' + fmt((r.d || {})[cur] || 0) + '</td><td><b>' + fmt(r.c[cur]) + '</b></td></tr>').join('') +
+      '<tr><td></td><td style="text-align:left"><b>合计</b></td><td>' + fmt(totD(cur)) + '</td><td><b>' + fmt(tot(cur)) + '</b></td></tr></table></div>';
+  } else {
+    h += '<div class="card" style="overflow-x:auto;padding:6px 8px"><p class="tyc" style="margin:0 0 4px">每格＝<b>累计</b> / 当日（杯）</p><table class="tbl" style="font-size:12px;white-space:nowrap"><tr><th>名次</th><th style="text-align:left">店</th><th>合计</th>' + SOLD.map(n => '<th>' + sn(n) + '</th>').join('') + '</tr>' +
+      S.map(r => '<tr><td>' + r.rank + '</td><td style="text-align:left;white-space:normal;min-width:6em">' + esc(r.s) + (r.nodata ? ' <small title="最近一天没有这家店的后台数据">（当日没数据）</small>' : '') + '</td><td><b>' + fmt(r.tc) + '</b> / ' + fmt(r.td) + '</td>' +
+        SOLD.map(n => { const c = (r.c || {})[n] || 0, d = (r.d || {})[n] || 0; return '<td>' + (c ? '<b>' + fmt(c) + '</b> / ' + fmt(d) : '<span class="tyc">—</span>') + '</td>'; }).join('') + '</tr>').join('') +
+      '<tr><td></td><td style="text-align:left"><b>合计</b></td><td><b>' + fmt(TC) + '</b> / ' + fmt(TD) + '</td>' + SOLD.map(n => '<td><b>' + fmt(tot(n)) + '</b> / ' + fmt(totD(n)) + '</td>').join('') + '</tr></table></div>';
+  }
+  if (D.length) {
+    const L7 = D.slice(-7).reverse();
+    h += '<div class="sec"><h2>📅 最近 7 天全店合计<small>每天杯数</small></h2><div class="card" style="overflow-x:auto"><table class="tbl" style="font-size:12px;white-space:nowrap"><tr><th>日期</th><th>合计</th>' + SOLD.map(n => '<th>' + sn(n) + '</th>').join('') + '</tr>' +
+      L7.map(x => '<tr><td>' + esc(md(x.day)) + '</td><td><b>' + fmt(x.t) + '</b></td>' + SOLD.map(n => '<td>' + fmt((x.n || {})[n] || 0) + '</td>').join('') + '</tr>').join('') + '</table></div></div>';
+  }
+  const NM = m.names || {};
+  h += '<details class="card"><summary>🔎 收银上认到的商品名（核对用）</summary><div class="tyc">' + IT.map(n => '<div><b>' + esc(n) + '</b>：' + ((NM[n] || []).length ? NM[n].map(esc).join('、') : '还没有店卖（收银上找不到这个名字）') + '</div>').join('') +
+    ((m.other || []).length ? '<div style="margin-top:4px">名字像、但没算进去：' + m.other.map(esc).join('、') + '（是同一杯的话告诉我们）</div>' : '') + '</div></details>';
+  h += '<p class="note">📌 数据＝各店收银后台的点单（每天 12 点下载前一营业日，营业到半夜的店按营业日算），只算单点、已取消的不算；和「新品・爆品销量」同一口径。' + (NONE.length ? '还没卖出的：' + NONE.map(esc).join('、') + '。' : '') + '有新店开始卖会自动出现。电脑每天 0:10・14:30 更新（14:30 才有前一营业日的后台数）' + (m.made ? '（这次 ' + esc(md(m.made.slice(0, 10)) + m.made.slice(10)) + '）' : '') + '。</p></div>';
   return h;
 }
 
