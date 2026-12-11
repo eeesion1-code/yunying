@@ -217,6 +217,7 @@ button:active,.seg button:active,.tabs button:active,a:active{opacity:.6}
 </header>
 <main id="main"><div class="empty">读取中…</div></main>
 <div id="svwrap" style="display:none;padding:0 12px 12px"></div>
+<div id="kcwrap" style="display:none;padding:0 12px 12px"></div>
 <script>
 var imgTxt = s => esc(s).replace(/\[图片:([A-Za-z0-9_-]{20,80})\]/g, (_, id) => `<img class="rqimg" data-img="${id}" alt="图片" onclick="imgBig('${id}')">`);   // 12/4 传图片那段在网页最后才载入，第一次画面先用这个（不然 imgTxt 还没有、整页卡在「读取中」）
 // 空桌一览里的 pj.html：最上层再滑就回空桌一览（IN_KZ 在下面定义，用的时候才读）
@@ -287,7 +288,7 @@ function navBack() { if (NAVS.length) history.back(); else { const f = navTop();
   addEventListener('touchcancel', () => { on = false; hide(); }, { passive: true });
 })();
 
-const APPV = 'yunying-v81';   // 独立 APP 的版本号：和 sw.js 的 V 一起改（checkUpdate 用）
+const APPV = 'yunying-v82';   // 独立 APP 的版本号：和 sw.js 的 V 一起改（checkUpdate 用）
 const IN_KZ = /\/kongzhuo\//.test(location.pathname);
 const PVST = IN_KZ && (localStorage.getItem('asRole') === 'staff' || localStorage.getItem('asStaff') === '1');   // 11/19 老板在空桌一览点「👀 运营部画面／店长画面」→ 按店长权限看
 function exitPreview() { ['asRole', 'asStaff', 'last', 'acrq'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} }); location.href = './'; }
@@ -395,16 +396,16 @@ function render() {
   SGK = []; NQK = []; SGC = [];   // 签名栏・待确认的编号表，每次重画重来
   if (BLOCKED) return;
   const ycN = ycBad().length;   // 11/16 预约异常：有订不了的页面就在按钮上显示几处
-  const tabs = HRONLY ? [['hr', '👔 人事'], ['hy', '🧹 卫生'], ['vz', '🛂 签证名簿']] : [['sv', '💴 集团营业额'], ['pj', '⭐ 评价'], ['qr', '📲 谷歌扫码'], ['ty', '📅 预约'], ['rk', '🔁 回头客'], ['rvd', '🎫 评价单菜品'], ['cl', '📝 处理记录'], ['yc', '🚨 预约异常' + (ycN ? ' <b style="color:#fff;background:var(--bad);border-radius:9px;padding:0 6px;font-size:12px">' + ycN + '</b>' : '')], ...(owner ? [['hr', '👔 人事'], ['sy', '👤 社员'], ['hy', '🧹 卫生']] : [])];
+  const tabs = HRONLY ? [['hr', '👔 人事'], ['hy', '🧹 卫生'], ['vz', '🛂 签证名簿']] : [['sv', '💴 集团营业额'], ['kc', '📦 库存'], ['pj', '⭐ 评价'], ['qr', '📲 谷歌扫码'], ['ty', '📅 预约'], ['rk', '🔁 回头客'], ['rvd', '🎫 评价单菜品'], ['cl', '📝 处理记录'], ['yc', '🚨 预约异常' + (ycN ? ' <b style="color:#fff;background:var(--bad);border-radius:9px;padding:0 6px;font-size:12px">' + ycN + '</b>' : '')], ...(owner ? [['hr', '👔 人事'], ['sy', '👤 社员'], ['hy', '🧹 卫生']] : [])];
   { const xb = $('xqb'); if (xb) xb.className = 'xqb' + (tab === 'xq' ? ' on' : ''); }
   { const h1 = document.querySelector('header h1'); if (h1 && h1.textContent !== (HRONLY ? '人事部' : '运营部')) h1.textContent = HRONLY ? '人事部' : '运营部'; }   // 11/20 人事部密码
   $('tabs').innerHTML = tabs.map(([k, n]) => '<button class="' + (tab === k ? 'on' : '') + '" onclick="setTab(' + jq(k) + ')">' + n + '</button>').join('');
   const at = tab === 'xq' ? (XQ && XQ.now) : tab === 'rk' ? (RK && RK.at) : tab === 'rvd' ? (RVD && RVD.at) : tab === 'qr' ? (QRD && QRD.updated) : tab === 'pj' || tab === 'ty' || tab === 'yc' ? (PJ && PJ.at) : (HR && HR.at);
   $('at').textContent = (at ? at.slice(5).replace('-', '/') + ' 更新' : '') + (tab === 'rk' ? (rkBusy ? '・读取最新中…' : '') : tab === 'qr' ? (qrBusy ? '・读取最新中…' : '') : LOADING ? '・读取最新中…' : (pjErr && tab !== 'hr' && tab !== 'sy' && tab !== 'hy') ? '・⚠ 没读到最新（显示的是上次的）' : '');
-  { const sb = tab !== 'hr' && tab !== 'sy' && tab !== 'hy' && tab !== 'xq' && tab !== 'sv' ? selBar() : '', sh = $('selh'); if (sh && sh.innerHTML !== sb && !(document.activeElement && sh.contains(document.activeElement))) sh.innerHTML = sb; }   // v55：店铺选择放进顶上固定栏，往下滑也一直在
-  patchMain((tab === 'hr' ? renderHr() : tab === 'sy' ? renderSy() : tab === 'hy' ? renderHy() : tab === 'ty' ? renderTy() : tab === 'yc' ? renderYc() : tab === 'qr' ? renderQr() : tab === 'rk' ? renderRk() : tab === 'rvd' ? renderRvd() : tab === 'cl' ? renderCl() : tab === 'xq' ? renderXq() : tab === 'sv' ? renderSv() : renderPj()) +
+  { const sb = tab !== 'hr' && tab !== 'sy' && tab !== 'hy' && tab !== 'xq' && tab !== 'sv' && tab !== 'kc' ? selBar() : '', sh = $('selh'); if (sh && sh.innerHTML !== sb && !(document.activeElement && sh.contains(document.activeElement))) sh.innerHTML = sb; }   // v55：店铺选择放进顶上固定栏，往下滑也一直在
+  patchMain((tab === 'hr' ? renderHr() : tab === 'sy' ? renderSy() : tab === 'hy' ? renderHy() : tab === 'ty' ? renderTy() : tab === 'yc' ? renderYc() : tab === 'qr' ? renderQr() : tab === 'rk' ? renderRk() : tab === 'rvd' ? renderRvd() : tab === 'cl' ? renderCl() : tab === 'xq' ? renderXq() : tab === 'sv' ? renderSv() : tab === 'kc' ? renderKcF() : renderPj()) +
     '<div class="foot"><a onclick="changeKey()">🔑 换密码（股东 / 店长 / 人事部）</a>' + (IN_KZ ? '' : '　版本 ' + APPV.replace('yunying-v', '')) + '</div>');
-  svShow();
+  svShow(); kcShow();
 }
 // 12/11 股东：「集团里面的APP里的集团所有信息运营部都可以确认，也可以提需求做测试版」→「💴 集团营业额」：框架打开空桌一览的集团总营业额页（?yy=1，不含三幸園）。
 //   测试版开空桌一览测试版（kongzhuo/test/），正式版开正式版；框架放在 #main 外面（#svwrap），换标签只藏起来，不会每次重画都重新读。营业额页的需求改在 kongzhuo test/index.html。
@@ -413,6 +414,13 @@ function svShow() {
   const w = $('svwrap'); if (!w) return;
   if (tab === 'sv' && !w.firstChild) w.innerHTML = '<iframe src="/kongzhuo/' + (/\/yunying\/test\//.test(location.pathname) ? 'test/' : '') + '?yy=1" title="集团营业额" style="width:100%;height:calc(100vh - 150px);min-height:560px;border:1px solid #e5e7eb;border-radius:12px;background:#fff"></iframe>';
   w.style.display = tab === 'sv' ? 'block' : 'none';
+}
+// 12/11 股东：「库存运营部也可以看」→「📦 库存」：框架打开空桌一览的库存管理 kc.html?yy=1（只看；签名由会计部做）。测试版开 kongzhuo/test/kc.html。
+function renderKcF() { return '<div class="note" style="margin:0 2px 6px">📦 库存管理：和会计部看的同一页（各店库存・问题・库存异常），运营部只看，签名由会计部做。</div>'; }
+function kcShow() {
+  const w = $('kcwrap'); if (!w) return;
+  if (tab === 'kc' && !w.firstChild) w.innerHTML = '<iframe src="/kongzhuo/' + (/\/yunying\/test\//.test(location.pathname) ? 'test/' : '') + 'kc.html?yy=1" title="库存" style="width:100%;height:calc(100vh - 150px);min-height:560px;border:1px solid #e5e7eb;border-radius:12px;background:#fff"></iframe>';
+  w.style.display = tab === 'kc' ? 'block' : 'none';
 }
 const stars = s => s == null ? '' : '<span class="stars">' + '★'.repeat(Math.round(s)) + '<span style="opacity:.25">' + '★'.repeat(5 - Math.round(s)) + '</span></span>';
 function brandShort(n) {
