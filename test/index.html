@@ -1543,7 +1543,7 @@ function renderSy() {
       const bCells = r['各月'].map(m => '<span class="mcell">' + +m[0].slice(5) + '月<b style="color:' + scCol(m[1]) + '">' + (m[1] == null ? '—' : m[1]) + '</b></span>').join('');
       x += '<div class="card' + (open ? ' open' : '') + '" style="margin:0 0 6px;cursor:pointer" onclick="tgSy(' + jq(key) + ')"><div style="display:flex;align-items:center;gap:8px">' +
         (sySort === 'score' ? '<span style="color:var(--sub);width:22px">' + (i + 1) + '</span>' : '') +
-        '<div style="flex:1;min-width:0"><b style="font-size:16px">' + esc(r['名']) + '</b> ' + (/^(①|②)$/.test(role || '') ? '<span style="font-size:11px;font-weight:700;color:var(--brand);border:1px solid var(--brand);border-radius:6px;padding:0 5px;margin-right:4px">' + esc(role) + '</span>' : '') + '<small style="color:var(--sub)">' + esc(r['店历'].join('→')) + '</small><div style="margin-top:4px">' +
+        '<div style="flex:1;min-width:0"><b style="font-size:16px">' + esc(r['名']) + '</b> ' + (/^(①|②)$/.test(role || '') ? '<span style="font-size:11px;font-weight:700;color:var(--brand);border:1px solid var(--brand);border-radius:6px;padding:0 5px;margin-right:4px">' + esc(role) + '</span>' : '') + '<small style="color:var(--sub)">' + esc(r['店历'].join('→')) + '</small>' + (sySort === 'score' ? ysTag(r['店']) : '') + '<div style="margin-top:4px">' +
         (Z ? zCells : '<small style="color:var(--sub)">没有年涨分数・奖金表评分：</small>' + bCells) + '</div></div>' +
         '<div style="text-align:right"><div style="font-size:24px;font-weight:800;color:' + scCol(zAvg(r)) + '">' + (zAvg(r) ?? '—') + '</div><div style="font-size:11px;color:var(--sub)">' + (Z ? '年涨综合平均・' + Z['月数'] + ' 个月' : '没有年涨分数') + '</div></div></div>';
       if (open) {
@@ -1557,7 +1557,7 @@ function renderSy() {
           '<div style="font-size:12px;font-weight:700;margin:4px 0 2px">每月评分</div><div>' + bCells + '</div></div>' +
           (Z ? '<p class="note" style="margin:6px 0 0">📈 年涨综合分数' + (/^(①|②)$/.test(role || '') ? '（' + esc(role) + '）' : '') + '：右上角 ' + Z['综合'] + '＝姓名下面每月年涨综合分数的平均（有分的 ' + Z['月数'] + ' 个月）・全员 ' + Z['人数'] + ' 人中第 ' + Z['排名'] + ' 名・近 3 个月 ' + Z['近3月'] + '・最高 ' + Z['最高'] + '・最低 ' + Z['最低'] +
             '。来源：公司「全店铺员工评分」（' + esc(Z['文件'] || '') + '）——表上每个月写的「分数」就是那个月的年涨综合分数，原样显示；①・②＝表上每家店第一个・第二个人那一栏（最近一个月）。一个月管两家店的，那个月取两家平均。7〜10 月和奖金表的评分逐个对过，一样。</p>' : '') +
-          hyBox(r['店']) + meBox(r['名']);   // v75：点名字也看卫生；v76：专属链接
+          hyBox(r['店']) + ysBox(r['店']) + meBox(r['名']);   // v75：点名字也看卫生；v76：专属链接；12/12 Y30 加夜间服务
       }
       return x + '</div>';
     }).join('') + '</div>';
@@ -1584,10 +1584,10 @@ function renderSy() {
       const mk = 'm|' + syMonth + '|' + r['名'], mo = syOpen.has(mk);   // v75：月视图也能点名字，看这个月这家店的卫生
       return x + '<div class="card' + (mo ? ' open' : '') + '" style="margin:0 0 6px;cursor:pointer" onclick="tgSy(' + jq(mk) + ')"><div style="display:flex;align-items:center;gap:8px">' +
         (sySort === 'score' ? '<span style="color:var(--sub);width:22px">' + (sc(r) != null ? i + 1 : '') + '</span>' : '') +
-        '<div style="flex:1;min-width:0"><b style="font-size:16px">' + esc(r['名']) + '</b>' + (sySort === 'score' ? ' <small style="color:var(--sub)">' + esc(r['店']) + '</small>' : '') +
+        '<div style="flex:1;min-width:0"><b style="font-size:16px">' + esc(r['名']) + '</b>' + (sySort === 'score' ? ' <small style="color:var(--sub)">' + esc(r['店']) + '</small>' + ysTag(r['店'], syMonth) : '') +
         '<div style="font-size:12px;color:var(--sub)">' + (r['有分'] ? '百分比 ' + Math.round((r['百分比'] || 0) * 100) + '%・奖金 ' + fmt(r['奖金']) + ' 円' : esc(r['空因'] || '表上没填')) + (r['出勤天'] ? '・出勤 ' + r['出勤天'] + ' 天' : '') + '</div></div>' +
         '<div style="text-align:right"><div style="font-size:24px;font-weight:800;color:' + scCol(sc(r)) + '">' + (sc(r) ?? '—') + '</div>' + (fromZ(r) ? '<div style="font-size:10.5px;color:var(--sub)">年涨评分表</div>' : '') + '</div></div>' +
-        (mo ? hyBox(r['店'], syMonth) : '') + '</div>';
+        (mo ? hyBox(r['店'], syMonth) + ysBox(r['店'], syMonth) : '') + '</div>';
     }).join('') + '</div>';
   }
   h += '<div class="card" style="margin-top:12px"><b>奖金怎么算</b>（用 7〜10 月表上全部数字倒推验算，每一行都对得上）<table class="tbl" style="margin-top:6px">' +
@@ -2348,6 +2348,35 @@ function renderYs() {
   return h;
 }
 function tgYs(k) { ysOpen.has(k) ? ysOpen.delete(k) : ysOpen.add(k); render(); }
+/* 12/12 Y30 退回「在社员按分数里把夜间服务也结合到分数明细」：社员页点名字 → 卫生下面加这家店的夜间服务检查（版式照 hyBox）；按分数排序时名字旁边加小字「🌙 夜间 分数」。
+   夜间服务是按店检查的，看到的是这个人所在店的分数；ym 给了就只看那个月的检查（那个月没有就显示最近一次）。 */
+function ysPick(st, ym) {
+  let l = (HR ? hrParse().ys : []).filter(c => c['店'] === st && c['日期']).sort((a, b) => a['日期'].localeCompare(b['日期']));
+  if (ym) { const m = l.filter(c => c['日期'].slice(0, 7) === ym); if (m.length) l = m; }
+  return l;
+}
+const ysCol = v => v >= 185 ? 'var(--good)' : v >= 170 ? 'var(--warn)' : 'var(--bad)';
+function ysTag(st, ym) {
+  const l = ysPick(st, ym), c = l[l.length - 1];
+  return c ? ' <small style="color:var(--sub)">🌙 夜间 <b style="color:' + ysCol(c['合计']) + '">' + c['合计'] + '</b></small>' : '';
+}
+function ysBox(st, ym) {
+  const l = ysPick(st, ym), md = d => d.slice(5).replace('-', '/');
+  const head = '<b style="font-size:14px">🌙 ' + esc(st) + ' 夜间服务检查</b>';
+  if (!l.length) return '<div style="margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--soft)" onclick="event.stopPropagation()">' + head + '<p class="note" style="margin:4px 0 0">还没有这家店的夜间服务检查</p></div>';
+  const c = l[l.length - 1];
+  const area = a => {
+    const its = (c['问题'] || []).filter(i => i['区'] === a);
+    return '<div style="margin-top:8px"><div style="display:flex;justify-content:space-between;align-items:baseline"><b>' + a + '</b><span><b style="font-size:18px;color:' + (c[a] >= 95 ? 'var(--good)' : c[a] >= 85 ? 'var(--warn)' : 'var(--bad)') + '">' + (c[a] ?? '—') + '</b><small style="color:var(--sub)"> ／100</small></span></div>' +
+      (its.length ? its.map(i => '<div class="issue"><span class="pill ' + (i['扣'] >= 15 ? 'p-bad' : i['扣'] >= 3 ? 'p-warn' : 'p-soft') + '">−' + i['扣'] + '</span><span>' + esc(i['类'] || '') + (i['项'] ? '：' + esc(i['项']) : '') + '</span>' + (i['说明'] ? '<span class="x">' + esc(i['说明']) + '</span>' : '') + (i['复查'] ? '<span class="x">复查：' + esc(i['复查']) + '</span>' : '') + '</div>').join('') : '<div style="margin-top:4px;font-size:12px"><span class="up">✓ 没扣分</span></div>') + '</div>';
+  };
+  return '<div style="margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--soft)" onclick="event.stopPropagation()">' +
+    '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">' + head + '<span><span style="font-size:24px;font-weight:800;color:' + ysCol(c['合计']) + '">' + c['合计'] + '</span><small style="color:var(--sub)"> ／200</small></span></div>' +
+    '<small style="color:var(--sub)">' + md(c['日期']) + ' 检查' + (c['检查人'] ? '・检查人 ' + esc(c['检查人']) : '') + '・扣分 ' + (c['问题'] || []).length + ' 项</small>' +
+    area('前厅') + area('后厨') +
+    (l.length > 1 ? '<p class="note" style="margin:6px 0 0">历次：' + l.map(z => md(z['日期']) + ' ' + z['合计']).join(' → ') + '</p>' : '') +
+    '<p class="note" style="margin:4px 0 0">夜间服务是按店检查的（前厅・后厨各 100 分起扣），这是' + esc(st) + '全店的分数，不算进上面的年涨・奖金评分。</p></div>';
+}
 
 // 独立 APP：显示图标、注册 sw.js（加到主屏幕用）、打开或切回来时看 sw.js 版本号，变了就重新载入一次
 if (IN_KZ) $('back').style.display = ''; else $('logo').style.display = '';
