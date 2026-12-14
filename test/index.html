@@ -201,6 +201,23 @@ button:active,.seg button:active,.tabs button:active,a:active{opacity:.6}
 .xq .p0{background:var(--soft);color:var(--sub)}.xq .p1{background:var(--goodBg);color:var(--good)}.xq .p2{background:var(--warnBg);color:var(--warn)}.xq .p3{background:var(--badBg);color:var(--bad)}
 .xq .ok{color:var(--good);font-size:13.5px;margin-top:8px}.xq .err{color:var(--bad);font-size:13.5px;margin-top:8px}
 .xq .lnk{color:var(--brand);cursor:pointer;text-decoration:underline}
+/* 12/15 🔄 回转率 */
+.hzs{margin:0 0 6px}.hzs button{padding:6px 12px}
+.hzp{display:flex;align-items:center;gap:8px;margin:2px 0 8px;font-weight:700}.hzp select,.hzp input{font:inherit;font-size:16px;font-weight:700;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);min-width:0;flex:0 1 auto}
+.hzp button{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:6px 14px;font-size:18px;font-weight:700}.hzp button:disabled{opacity:.3}
+.hzk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0}.hzk .card{padding:10px 8px;cursor:pointer;text-align:center}.hzk .card.on{border:2px solid var(--brand);padding:9px 7px}
+.hzk small{display:block;font-size:13px;font-weight:700;color:var(--sub)}.hzk b{font-size:30px;letter-spacing:-.5px;line-height:1.2;font-variant-numeric:tabular-nums}.hzk em{font-style:normal;font-size:11px;color:var(--sub);margin-left:2px}
+.hzk p{margin:5px 0 0;font-size:12px;color:var(--sub);line-height:1.35}.hzk p span{font-size:14px;font-weight:700}.hzk p i{font-style:normal;font-size:11px}
+.hzn{color:var(--faint);font-weight:400}.hzc{margin:8px 0}.hzt{font-weight:700;font-size:14px;margin:2px 0 6px}.hzt small{font-weight:400;color:var(--sub);font-size:12px}
+.hzb{display:flex;gap:3px;align-items:flex-end}.hzb>div{flex:1;min-width:0;text-align:center;cursor:pointer}.hzb b{display:block;font-size:11px;font-variant-numeric:tabular-nums;height:16px}.hzb span{display:block;position:relative;height:90px}
+.hzb i{position:absolute;left:8%;right:8%;bottom:0;background:var(--brand);opacity:.55;border-radius:3px 3px 0 0}.hzb .on i{opacity:1}.hzb u{position:absolute;left:0;right:0;height:3px;background:var(--faint);border-radius:2px}.hzb small{display:block;font-size:10px;color:var(--sub);line-height:1.25;height:26px;white-space:nowrap}
+.hzb.w>div,.hzb.h>div{cursor:default}.hzb.w i,.hzb.h i{opacity:.8}.hzb.w small{font-size:12px;height:18px}.hzb.w b{font-size:13px;height:18px}.hzb.w span{height:60px}.hzb.h span{height:56px}.hzb.h small{height:16px}
+@media (max-width:420px){.hzb{gap:2px}.hzb b{font-size:10px}.hzb small{font-size:9px}.hzk b{font-size:26px}}
+.hzl{padding:4px 8px}.hzr{display:grid;grid-template-columns:20px minmax(0,1fr) 46px 60px 60px;gap:6px;align-items:center;padding:9px 0;border-top:1px solid var(--line);cursor:pointer;font-size:13px}.hzr.hd{border-top:0;color:var(--sub);font-size:11px;cursor:default;padding:4px 0}
+.hzr>span:first-child{color:var(--faint);font-size:12px}.hzr>span:nth-child(n+3){text-align:right;font-variant-numeric:tabular-nums;font-weight:700}.hzr.hd>span{font-weight:400!important}.hzr b{font-size:15px}.hzr>span:nth-child(3) b{font-size:18px}.hzr .bar{display:block;height:5px;margin-top:4px}.hzr.on{background:var(--soft)}
+.hzd{background:var(--soft);padding:8px 8px 12px;margin:0 -8px}.hzd .hzt{margin-top:12px}.hzm{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;font-size:11px;color:var(--sub);text-align:center}.hzm b{display:block;font-size:17px;color:var(--ink)}
+.hzq{display:flex;flex-wrap:wrap;gap:4px}.hzq span{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:2px 7px;font-size:12px;color:var(--sub)}.hzq b{margin-left:5px;color:var(--ink)}.hzq .few{background:var(--warnBg);color:var(--warn)}.hzq .few b{color:var(--warn)}
+/* 回转率 完 */
 </style>
 </head>
 <body>
@@ -329,7 +346,7 @@ const pct = x => x == null ? '' : (x >= 0 ? '▲' : '▼') + Math.abs(x * 100).t
 const today = new Date(); const TD = today.toISOString().slice(0, 10);
 
 let PJ = null, HR = null, pjErr = '', hrErr = '', owner = false;
-const tabFromUrl = (location.hash.match(/^#(pj|hr|hy|ys|sy|ty|yc|qr|rk|cl|xq|rvd)$/) || [])[1];   // 网址带 #hr 直接开人事评价、#hy 卫生、#pj 评价
+const tabFromUrl = (location.hash.match(/^#(pj|hr|hy|ys|sy|ty|yc|qr|rk|cl|xq|rvd|hz)$/) || [])[1];   // 网址带 #hr 直接开人事评价、#hy 卫生、#pj 评价
 let syMonth = LS.get('syMonth', 'year'), syQ = '', sySort = LS.get('sySort', 'store'), syOpen = new Set();
 let tab = tabFromUrl || LS.get('pjTab', 'pj'), stSort = LS.get('pjSort', 'g'), rvPlat = '', openSt = new Set(), hrMonth = '', hrOpen = new Set(), hyOpen = new Set(), ysOpen = new Set();
 
@@ -372,6 +389,7 @@ async function load() {
   if (tab === 'rk') loadRk();
   if (tab === 'rvd') loadRvd();
   if (tab === 'jiu') loadJiu();
+  if (tab === 'hz') loadHz();
   if (tab === 'xq') loadXq(); else setTimeout(() => loadXq(), 2500);   // 12/3 打开 APP 也读一次需求：刚上线的要提醒（upNotice）
   if (!HRONLY) loadYcd();
 }
@@ -393,20 +411,20 @@ function saveKey() { const v = $('kin').value.trim(); if (!v) return; K = v; LS.
 function changeKey() { showKey(''); }
 
 // ---------- 公共 ----------
-function setTab(t) { if (t === 'vz') { location.href = '/kongzhuo/vz.html'; return; } if (HRONLY && HR_TABS.indexOf(t) < 0) t = 'hr'; progScroll(); const pv = tab; if (pv !== t) navPush('tab', () => setTab(pv)); tab = t; LS.set('pjTab', t); render(); window.scrollTo(0, 0); if (t === 'qr') loadQr(); if (t === 'rk') loadRk(); if (t === 'rvd') loadRvd(); if (t === 'jiu') loadJiu(); if (t === 'xq') loadXq(); if (!HRONLY) loadYcd(); }
+function setTab(t) { if (t === 'vz') { location.href = '/kongzhuo/vz.html'; return; } if (HRONLY && HR_TABS.indexOf(t) < 0) t = 'hr'; progScroll(); const pv = tab; if (pv !== t) navPush('tab', () => setTab(pv)); tab = t; LS.set('pjTab', t); render(); window.scrollTo(0, 0); if (t === 'qr') loadQr(); if (t === 'rk') loadRk(); if (t === 'rvd') loadRvd(); if (t === 'hz') loadHz(); if (t === 'jiu') loadJiu(); if (t === 'xq') loadXq(); if (!HRONLY) loadYcd(); }
 function render() {
   progScroll();   // v56：重画后页面变短时浏览器自己调的滚动不算「人在滑」
   SGK = []; NQK = []; SGC = [];   // 签名栏・待确认的编号表，每次重画重来
   if (BLOCKED) return;
   const ycN = ycBad().length;   // 11/16 预约异常：有订不了的页面就在按钮上显示几处
-  const tabs = HRONLY ? [['hr', '👔 人事'], ['hy', '🧹 卫生'], ['ys', '🌙 夜间服务'], ['vz', '🛂 签证名簿']] : [['sv', '💴 集团营业额'], ['kc', '📦 库存'], ['pj', '⭐ 评价'], ['qr', '📲 谷歌扫码'], ['ty', '📅 预约'], ['rk', '🔁 回头客'], ['rvd', '🎫 评价单菜品'], ['jiu', '🍸 指定酒销量'], ['cl', '📝 处理记录'], ['yc', '🚨 预约异常' + (ycN ? ' <b style="color:#fff;background:var(--bad);border-radius:9px;padding:0 6px;font-size:12px">' + ycN + '</b>' : '')], ...(owner ? [['hr', '👔 人事'], ['sy', '👤 社员'], ['hy', '🧹 卫生'], ['ys', '🌙 夜间服务']] : [])];
+  const tabs = HRONLY ? [['hr', '👔 人事'], ['hy', '🧹 卫生'], ['ys', '🌙 夜间服务'], ['vz', '🛂 签证名簿']] : [['sv', '💴 集团营业额'], ...(owner ? [['hz', '🔄 回转率']] : []), ['kc', '📦 库存'], ['pj', '⭐ 评价'], ['qr', '📲 谷歌扫码'], ['ty', '📅 预约'], ['rk', '🔁 回头客'], ['rvd', '🎫 评价单菜品'], ['jiu', '🍸 指定酒销量'], ['cl', '📝 处理记录'], ['yc', '🚨 预约异常' + (ycN ? ' <b style="color:#fff;background:var(--bad);border-radius:9px;padding:0 6px;font-size:12px">' + ycN + '</b>' : '')], ...(owner ? [['hr', '👔 人事'], ['sy', '👤 社员'], ['hy', '🧹 卫生'], ['ys', '🌙 夜间服务']] : [])];
   { const xb = $('xqb'); if (xb) xb.className = 'xqb' + (tab === 'xq' ? ' on' : ''); }
   { const h1 = document.querySelector('header h1'); if (h1 && h1.textContent !== (HRONLY ? '人事部' : '运营部')) h1.textContent = HRONLY ? '人事部' : '运营部'; }   // 11/20 人事部密码
   $('tabs').innerHTML = tabs.map(([k, n]) => '<button class="' + (tab === k ? 'on' : '') + '" onclick="setTab(' + jq(k) + ')">' + n + '</button>').join('');
-  const at = tab === 'xq' ? (XQ && XQ.now) : tab === 'rk' ? (RK && RK.at) : tab === 'rvd' ? (RVD && RVD.at) : tab === 'jiu' ? (JIU && JIU.at) : tab === 'qr' ? (QRD && QRD.updated) : tab === 'pj' || tab === 'ty' || tab === 'yc' ? (PJ && PJ.at) : (HR && HR.at);
+  const at = tab === 'xq' ? (XQ && XQ.now) : tab === 'rk' ? (RK && RK.at) : tab === 'rvd' ? (RVD && RVD.at) : tab === 'hz' ? (HZ && HZ.at) : tab === 'jiu' ? (JIU && JIU.at) : tab === 'qr' ? (QRD && QRD.updated) : tab === 'pj' || tab === 'ty' || tab === 'yc' ? (PJ && PJ.at) : (HR && HR.at);
   $('at').textContent = (at ? at.slice(5).replace('-', '/') + ' 更新' : '') + (tab === 'rk' ? (rkBusy ? '・读取最新中…' : '') : tab === 'qr' ? (qrBusy ? '・读取最新中…' : '') : LOADING ? '・读取最新中…' : (pjErr && tab !== 'hr' && tab !== 'sy' && tab !== 'hy' && tab !== 'ys') ? '・⚠ 没读到最新（显示的是上次的）' : '');
-  { const sb = tab !== 'hr' && tab !== 'sy' && tab !== 'hy' && tab !== 'ys' && tab !== 'xq' && tab !== 'sv' && tab !== 'kc' && tab !== 'jiu' ? selBar() : '', sh = $('selh'); if (sh && sh.innerHTML !== sb && !(document.activeElement && sh.contains(document.activeElement))) sh.innerHTML = sb; }   // v55：店铺选择放进顶上固定栏，往下滑也一直在
-  patchMain((tab === 'hr' ? renderHr() : tab === 'sy' ? renderSy() : tab === 'hy' ? renderHy() : tab === 'ys' ? renderYs() : tab === 'ty' ? renderTy() : tab === 'yc' ? renderYc() : tab === 'qr' ? renderQr() : tab === 'rk' ? renderRk() : tab === 'rvd' ? renderRvd() : tab === 'jiu' ? renderJiu() : tab === 'cl' ? renderCl() : tab === 'xq' ? renderXq() : tab === 'sv' ? renderSv() : tab === 'kc' ? renderKcF() : renderPj()) +
+  { const sb = tab !== 'hr' && tab !== 'sy' && tab !== 'hy' && tab !== 'ys' && tab !== 'xq' && tab !== 'hz' && tab !== 'sv' && tab !== 'kc' && tab !== 'jiu' ? selBar() : '', sh = $('selh'); if (sh && sh.innerHTML !== sb && !(document.activeElement && sh.contains(document.activeElement))) sh.innerHTML = sb; }   // v55：店铺选择放进顶上固定栏，往下滑也一直在
+  patchMain((tab === 'hr' ? renderHr() : tab === 'sy' ? renderSy() : tab === 'hy' ? renderHy() : tab === 'ys' ? renderYs() : tab === 'ty' ? renderTy() : tab === 'yc' ? renderYc() : tab === 'qr' ? renderQr() : tab === 'rk' ? renderRk() : tab === 'rvd' ? renderRvd() : tab === 'hz' ? renderHz() : tab === 'jiu' ? renderJiu() : tab === 'cl' ? renderCl() : tab === 'xq' ? renderXq() : tab === 'sv' ? renderSv() : tab === 'kc' ? renderKcF() : renderPj()) +
     '<div class="foot"><a onclick="changeKey()">🔑 换密码（股东 / 店长 / 人事部）</a>' + (IN_KZ ? '' : '　版本 ' + APPV.replace('yunying-v', '')) + '</div>');
   svShow(); kcShow();
 }
@@ -833,6 +851,156 @@ function renderRvd() {
   h += '<p class="note">📌 怎么看：评价单＝用了评价优惠（レビュアー割引・口コミ・食べログレビュー等，和取消日报「评价优惠」同一个判断）的单，一张单＝一组客人。份数＝这些单里点的数量；金额・消费＝菜单价×份数（还没扣优惠），实付＝消费－评价优惠。お通し・0 円的饮料人数行也照收银原样列出。每天 12 点取消日报做完后更新，到前一天为止。来源：' + esc(m.src || '收银资料') + '。</p></div>';
   return h;
 }
+
+// ================= 🔄 回转率 =================
+// 12/15 股东：「讨论店铺的回转率」→ 放运营部 APP；「之前做APP开始的数据或者很早之前能做的数据都做上去，并且可以有对比」
+// 电脑 运营部\回转率\回转率.py（收银台订单，2025-08-01 起）写云端「回转率」页 → 后台 what=hz（股东・运营部密码）。没有营业额。只放内存。
+// 行：hd 总头（st＝店・席位数 t・座位数 p）、d 每店每月每天 [早班组,晚班组,早班客,晚班客,坐的分钟,坐的组数]、x 每店每月 每小时占桌（平日・周五六・周日祝）＋每桌组数
+let HZ = null, hzBusy = false, hzErr = '', hzP = LS.get('hzP', '7'), hzM = '', hzA = '', hzB = '', hzT = 'all', hzW = 'all', hzMet = LS.get('hzMet', 't'), hzSort = 'v', hzOpen = '', hzDays = false;
+const HZ_WK = ['日', '一', '二', '三', '四', '五', '六'];
+const hzAdd = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10), hzDow = d => new Date(d + 'T00:00:00Z').getUTCDay(), hzMd = d => `${+d.slice(5, 7)}/${+d.slice(8)}`, hzYm = m => `${m.slice(2, 4)}年${+m.slice(5)}月`;
+const hzMAdd = (m, n) => { const t = +m.slice(0, 4) * 12 + (+m.slice(5)) - 1 + n; return `${Math.floor(t / 12)}-${String(t % 12 + 1).padStart(2, '0')}`; };
+const hzMEnd = m => hzAdd(hzMAdd(m, 1) + '-01', -1);
+const hzList = (a, b) => { const o = []; for (let d = a; d <= b && o.length < 1500; d = hzAdd(d, 1)) o.push(d); return o; };
+async function loadHz() {
+  if (hzBusy || HRONLY) return;
+  hzBusy = true; hzErr = ''; if (tab === 'hz') renderSoon();
+  try {
+    const d = await api('hz');
+    if (d && Array.isArray(d.rows) && d.rows.length) HZ = hzIndex(d);
+    else if (d && d.error === 'owner') hzErr = '这个密码看不到回转率（股东・运营部密码才看得到）';
+    else hzErr = '回转率读不到，过几分钟再打开试试';
+  } catch (e) { hzErr = '网络不通，回转率读不到'; }
+  hzBusy = false;
+  if (tab === 'hz') renderSoon();
+}
+function hzIndex(d) {
+  const o = { at: d.at, hd: d.rows.find(r => r.k === 'hd') || {}, V: {}, X: {} };
+  d.rows.forEach(r => {
+    if (r.k === 'd') { const v = o.V[r.s] = o.V[r.s] || {}; r.v.forEach((x, i) => { if (x) v[`${r.m}-${String(i + 1).padStart(2, '0')}`] = x; }); }
+    if (r.k === 'x') (o.X[r.s] = o.X[r.s] || {})[r.m] = r;
+  });
+  o.hol = new Set(o.hd.hol || []); o.st = o.hd.st || [];
+  return o;
+}
+const hzType = d => HZ.hol.has(d) || hzDow(d) === 0 ? 2 : hzDow(d) >= 5 ? 1 : 0;   // 0 周一〜四 1 周五・六 2 周日・祝
+const hzOk = (d, w) => w === 'all' || String(hzType(d)) === w;
+/* 合计：S 店、D 日子 → {g 组, t 桌·天, p 客, q 座·天, sm, sn, n 店·天, days} */
+function hzSum(S, D, w) {
+  const r = { g: 0, t: 0, p: 0, q: 0, sm: 0, sn: 0, n: 0 }, dd = new Set();
+  const ds = D.filter(d => hzOk(d, w == null ? hzW : w));
+  S.forEach(s => { const V = HZ.V[s.n] || {}; ds.forEach(d => {
+    const v = V[d]; if (!v) return;
+    const g = hzT === 'am' ? v[0] : hzT === 'pm' ? v[1] : v[0] + v[1], p = hzT === 'am' ? v[2] : hzT === 'pm' ? v[3] : v[2] + v[3];
+    r.g += g; r.t += s.t; r.n++; dd.add(d); r.sm += v[4]; r.sn += v[5];
+    if (s.p) { r.p += p; r.q += s.p; }
+  }); });
+  r.days = dd.size;
+  return r;
+}
+const hzVal = (r, m) => { m = m || hzMet; return m === 't' ? (r.t ? r.g / r.t : null) : m === 'p' ? (r.q ? r.p / r.q : null) : (r.sn ? r.sm / r.sn : null); };
+/* 只比两边都有数据的店（新店・闭店不影响涨跌） */
+function hzCmp(S, D, E, m) {
+  const has = (s, L) => { const V = HZ.V[s.n] || {}; return L.some(d => V[d] && hzOk(d, hzW)); }, T = S.filter(s => has(s, D) && has(s, E));
+  if (!T.length) return null;
+  const a = hzVal(hzSum(T, D), m), b = hzVal(hzSum(T, E), m);
+  return a == null || !b ? null : { a, b, n: T.length, r: a / b - 1 };
+}
+function hzPeriod() {   // → {a, b, D, nm, C: [[名字, 日子…], …]}
+  const z = HZ.hd.to, f = HZ.hd.from; let a, b, nm, C;
+  const rg = (x, y) => x === y ? `${hzMd(x)}（${HZ_WK[hzDow(x)]}）` : `${x.slice(0, 4) !== z.slice(0, 4) ? x.slice(2, 4) + '年' : ''}${hzMd(x)}〜${hzMd(y)}`;
+  if (hzP === 'm') {
+    const m = hzM && hzM >= f.slice(0, 7) && hzM <= z.slice(0, 7) ? hzM : z.slice(0, 7);
+    a = m + '-01'; b = hzMEnd(m) < z ? hzMEnd(m) : z; nm = hzYm(m);
+    const cut = k => { const e = hzMEnd(k), x = k + b.slice(7); return b === hzMEnd(m) || x > e ? e : x; }, p = hzMAdd(m, -1), y = hzMAdd(m, -12);
+    C = [['上个月' + (b === hzMEnd(m) ? '' : '同期'), p + '-01', cut(p)], ['去年同' + (b === hzMEnd(m) ? '月' : '期'), y + '-01', cut(y)]];
+  } else if (hzP === 'r' && hzA && hzB) {
+    a = hzA < f ? f : hzA; b = hzB > z ? z : hzB; if (a > b) a = b; nm = '自选';
+    const n = hzList(a, b).length, k = Math.ceil(n / 7) * 7; C = [['前一段', hzAdd(a, -k), hzAdd(b, -k)], ['去年同期', hzAdd(a, -364), hzAdd(b, -364)]];
+  } else if (hzP === 'd') {
+    a = b = hzA && hzA >= f && hzA <= z ? hzA : z; nm = a === z ? '最近一天' : '那天'; C = [['上周同日', hzAdd(a, -7), hzAdd(a, -7)], ['4 周前同日', hzAdd(a, -28), hzAdd(a, -28)], ['去年同日', hzAdd(a, -364), hzAdd(a, -364)]];
+  } else { b = z; a = hzAdd(z, -6); nm = '最近 7 天'; C = [['再前 7 天', hzAdd(a, -7), hzAdd(b, -7)], ['去年同期', hzAdd(a, -364), hzAdd(b, -364)]]; }
+  return { a, b, D: hzList(a, b), nm, rg: rg(a, b), C: C.map(([n, x, y]) => ({ n, a: x, b: y, D: y < f ? [] : hzList(x, y), rg: (x.slice(0, 4) !== z.slice(0, 4) && x === y ? x.slice(2, 4) + '年' : '') + rg(x, y) })) };
+}
+const hzF = (v, m) => v == null ? '—' : (m || hzMet) === 's' ? Math.round(v) + '分' : v.toFixed(2);
+const hzPc = (r, inv) => r == null ? '<span class="hzn">—</span>' : Math.abs(r) < .005 ? '<span class="hzn">±0%</span>' : `<span class="${r > 0 !== !!inv ? 'up' : 'dn'}">${r > 0 ? '▲' : '▼'}${Math.abs(r * 100).toFixed(Math.abs(r) < .1 ? 1 : 0)}%</span>`;
+function hzSet(k, v) {
+  if (k === 'P') { hzP = v; if (v === 'm') hzM = HZ.hd.to.slice(0, 7); if (v === 'd') { hzA = HZ.hd.to; hzW = 'all'; } if (v === 'r' && (!hzA || !hzB || hzA >= hzB)) { hzB = HZ.hd.to; hzA = hzAdd(hzB, -29); } LS.set('hzP', v === 'r' || v === 'm' ? '7' : v); }
+  else if (k === 'M') { hzP = 'm'; hzM = v; } else if (k === 'A') hzA = v; else if (k === 'B') hzB = v; else if (k === 'T') hzT = v; else if (k === 'W') hzW = v; else if (k === 'Met') { hzMet = v; LS.set('hzMet', v); } else if (k === 'S') hzSort = v; else if (k === 'O') hzOpen = hzOpen === v ? '' : v; else if (k === 'D') hzDays = !hzDays;
+  render();
+}
+const hzSeg = (k, cur, L) => '<div class="seg hzs">' + L.map(([v, n]) => `<button class="${cur === v ? 'on' : ''}" onclick="hzSet('${k}','${v}')">${n}</button>`).join('') + '</div>';
+/* 每个月一根柱子；灰线＝去年同月 */
+function hzMonths(S, sel) {
+  const ms = []; for (let m = HZ.hd.from.slice(0, 7); m <= HZ.hd.to.slice(0, 7); m = hzMAdd(m, 1)) ms.push(m);
+  const A = {}; ms.forEach(m => { A[m] = hzVal(hzSum(S, hzList(m + '-01', hzMEnd(m)))); });
+  const mx = Math.max(...ms.map(m => A[m] || 0), .01);
+  return '<div class="hzb">' + ms.map((m, i) => { const v = A[m], py = hzMAdd(m, -12), y = A[py] != null && m === HZ.hd.to.slice(0, 7) && HZ.hd.to < hzMEnd(m) ? hzVal(hzSum(S, hzList(py + '-01', py + HZ.hd.to.slice(7)))) : A[py]; return `<div class="${m === sel ? 'on' : ''}" onclick="hzSet('M','${m}')"><b>${v == null ? '' : v.toFixed(v >= 10 ? 0 : hzMet === 's' ? 0 : 1)}</b><span><i style="height:${v == null ? 0 : Math.max(2, v / mx * 100)}%"></i>${y != null ? `<u style="bottom:${y / mx * 100}%"></u>` : ''}</span><small>${+m.slice(5)}月${i === 0 || m.slice(5) === '01' ? `<br>${m.slice(0, 4)}` : ''}</small></div>`; }).join('') + '</div>';
+}
+function hzWeek(S, D) {   // 星期几・祝日
+  const L = [1, 2, 3, 4, 5, 6, 0].map(w => ['周' + HZ_WK[w], D.filter(d => hzDow(d) === w && !HZ.hol.has(d))]).concat([['祝日', D.filter(d => HZ.hol.has(d))]]).map(([n, x]) => [n, hzVal(hzSum(S, x, 'all'))]).filter(x => x[1] != null);
+  if (L.length < 3) return '';
+  const mx = Math.max(...L.map(x => x[1]));
+  return '<div class="hzb w">' + L.map(([n, v]) => `<div><b>${hzF(v).replace('分', '')}</b><span><i style="height:${Math.max(2, v / mx * 100)}%"></i></span><small>${n}</small></div>`).join('') + '</div>';
+}
+function hzHours(s, a, b) {   // 每小时占了几成桌（整月的平均）
+  const X = HZ.X[s.n] || {}, ms = Object.keys(X).filter(m => m >= a.slice(0, 7) && m <= b.slice(0, 7)); let n = 0; const v = [];
+  ms.forEach(m => X[m].h.forEach(([c, h], j) => { if (hzW !== 'all' && String(j) !== hzW) return; n += c; h.forEach((x, i) => { v[i] = (v[i] || 0) + x; }); }));
+  if (!n) return '';
+  const h0 = HZ.hd.h0 || 10, L = v.map((x, i) => [h0 + i, Math.min(1, x / 10 / n / s.t)]).filter(x => x[0] >= 11 && x[0] <= 28), last = L.reduce((t, x) => x[1] >= .01 ? x[0] : t, 22), top = L.reduce((t, x) => x[1] > t[1] ? x : t, [0, 0]);
+  return `<div class="hzt">每个钟头平均坐了几成桌 <small>${ms.length > 1 ? hzYm(ms[0]) + '〜' + hzYm(ms[ms.length - 1]) : hzYm(ms[0])}整月平均，最满 ${top[0] % 24} 点 ${Math.round(top[1] * 100)}%</small></div><div class="hzb h">` + L.filter(x => x[0] <= Math.max(22, last)).map(([h, r]) => `<div><b>${Math.round(r * 100)}</b><span><i style="height:${Math.max(1, r * 100)}%"></i></span><small>${h % 24}</small></div>`).join('') + '</div>';
+}
+function hzTables(s, a, b) {
+  const X = HZ.X[s.n] || {}, ms = Object.keys(X).filter(m => m >= a.slice(0, 7) && m <= b.slice(0, 7)), t = {}; let n = 0;
+  ms.forEach(m => { X[m].h.forEach(x => { n += x[0]; }); Object.keys(X[m].t).forEach(k => { t[k] = (t[k] || 0) + X[m].t[k]; }); });
+  const L = Object.keys(t).map(k => [k, t[k]]).sort((x, y) => y[1] - x[1]);
+  if (!L.length) return '<div class="note">这家的收银台（Airレジ）没有桌号，看不了每张桌。</div>';
+  const mid = L[Math.floor(L.length / 2)][1], few = x => x[1] < mid * .4;
+  return `<div class="hzt">每张桌用了几次 <small>${ms.length > 1 ? hzYm(ms[0]) + '〜' + hzYm(ms[ms.length - 1]) : hzYm(ms[0])}营业 ${n} 天；黄色＝比别的桌少很多</small></div><div class="hzq">` + L.map(x => `<span class="${few(x) ? 'few' : ''}">${esc(x[0])}<b>${x[1]}</b></span>`).join('') + '</div>';
+}
+function hzDaily(S, P) {
+  const D = P.D.filter(d => hzOk(d, hzW)).slice(-31).reverse();
+  return '<table class="tbl"><tr><th>日子</th><th>回转</th><th>组</th><th>客</th><th>比上周同日</th><th>比去年同日</th></tr>' + D.map(d => { const r = hzSum(S, [d], 'all'); if (!r.n) return ''; const c = hzCmpD(S, d, 7), y = hzCmpD(S, d, 364); return `<tr><td>${hzMd(d)}（${HZ.hol.has(d) ? '祝' : HZ_WK[hzDow(d)]}）</td><td><b>${hzF(hzVal(r))}</b></td><td>${fmt(r.g)}</td><td>${fmt(r.p)}</td><td>${hzPc(c, hzMet === 's')}</td><td>${hzPc(y, hzMet === 's')}</td></tr>`; }).join('') + '</table>';
+}
+function hzCmpD(S, d, n) { const w = hzW; hzW = 'all'; const c = hzCmp(S, [d], [hzAdd(d, -n)]); hzW = w; return c && c.r; }
+function renderHz() {
+  if (!HZ) return '<div class="sec"><p class="note">' + esc(hzErr || '读取中…（第一次要几秒）') + '</p></div>';
+  const P = hzPeriod(), S = HZ.st, act = S.filter(s => P.D.some(d => (HZ.V[s.n] || {})[d])), R = hzSum(S, P.D), inv = hzMet === 's', mn = { t: '桌子回转', p: '座位回转', s: '平均坐多久' };
+  const ms = []; for (let m = HZ.hd.to.slice(0, 7); m >= HZ.hd.from.slice(0, 7); m = hzMAdd(m, -1)) ms.push(m);
+  let h = '<div class="sec hz"><h2>🔄 回转率<small>数据 ' + esc(HZ.hd.from.slice(2).replace(/-/g, '/')) + '〜' + esc(HZ.hd.to.slice(2).replace(/-/g, '/')) + '</small></h2>';
+  if (hzErr) h += '<p class="note wn">⚠ ' + esc(hzErr) + '</p>';
+  h += hzSeg('P', hzP, [['d', '一天'], ['7', '最近7天'], ['m', '按月'], ['r', '自选日期']]);
+  if (hzP === 'm') h += `<div class="hzp"><button onclick="hzSet('M','${hzMAdd(P.a.slice(0, 7), -1)}')"${P.a.slice(0, 7) <= HZ.hd.from.slice(0, 7) ? ' disabled' : ''}>‹</button><select onchange="hzSet('M',this.value)">${ms.map(m => `<option value="${m}"${m === P.a.slice(0, 7) ? ' selected' : ''}>${m.slice(0, 4)}年${+m.slice(5)}月</option>`).join('')}</select><button onclick="hzSet('M','${hzMAdd(P.a.slice(0, 7), 1)}')"${P.b >= HZ.hd.to ? ' disabled' : ''}>›</button></div>`;
+  if (hzP === 'd') h += `<div class="hzp"><button onclick="hzSet('A','${hzAdd(P.a, -1)}')"${P.a <= HZ.hd.from ? ' disabled' : ''}>‹</button><input type="date" value="${P.a}" min="${HZ.hd.from}" max="${HZ.hd.to}" onchange="if(this.value)hzSet('A',this.value)"><button onclick="hzSet('A','${hzAdd(P.a, 1)}')"${P.a >= HZ.hd.to ? ' disabled' : ''}>›</button></div>`;
+  if (hzP === 'r') h += `<div class="hzp"><input type="date" value="${P.a}" min="${HZ.hd.from}" max="${HZ.hd.to}" onchange="if(this.value)hzSet('A',this.value)"> 〜 <input type="date" value="${P.b}" min="${HZ.hd.from}" max="${HZ.hd.to}" onchange="if(this.value)hzSet('B',this.value)"></div>`;
+  h += hzSeg('T', hzT, [['all', '全天'], ['am', '早班 15点前'], ['pm', '晚班 15点后']]);
+  if (hzP !== 'd') h += hzSeg('W', hzW, [['all', '每天'], ['0', '周一〜四'], ['1', '周五・六'], ['2', '周日・祝']]);
+  // 三个大数字（点一个，下面的图和排名都换成它）
+  h += '<div class="hzk">' + ['t', 'p', 's'].map(m => { const v = hzVal(R, m); return `<div class="card${hzMet === m ? ' on' : ''}" onclick="hzSet('Met','${m}')"><small>${mn[m]}</small><b>${v == null ? '—' : m === 's' ? Math.round(v) : v.toFixed(2)}</b><em>${m === 's' ? '分钟' : '回／天'}</em>` + P.C.map(c => { const x = hzCmp(S, P.D, c.D, m); return `<p>${c.n}<br>${hzPc(x && x.r, m === 's')}${x ? ` <i>${hzF(x.b, m)}</i>` : ''}</p>`; }).join('') + '</div>'; }).join('') + '</div>';
+  h += `<p class="note"><b>${P.nm} ${P.rg}</b>　${act.length} 家，每天 ${fmt(Math.round(R.g / Math.max(1, R.days)))} 组・${fmt(Math.round(R.p / Math.max(1, R.days)))} 人。对比：${P.C.map(c => `${c.n}＝${c.rg}`).join('，')}。涨跌只比两边都开着的店。${hzT !== 'all' ? '「坐多久」不分早晚班。' : ''}</p>`;
+  h += `<div class="card hzc"><div class="hzt">每个月的${mn[hzMet]} <small>灰线＝去年同月（这个月比到同一天），点柱子看那个月</small></div>${hzMonths(S, hzP === 'm' ? P.a.slice(0, 7) : '')}</div>`;
+  if (hzP !== 'd' && hzW === 'all') { const w = hzWeek(S, P.D); if (w) h += `<div class="card hzc"><div class="hzt">星期几 <small>${P.nm} ${P.rg}</small></div>${w}</div>`; }
+  // 各店
+  const c1 = P.C[0], cy = P.C[P.C.length - 1];
+  let L = act.map(s => { const r = hzSum([s], P.D), a = hzCmp([s], P.D, c1.D), y = hzCmp([s], P.D, cy.D); return { s, r, v: hzVal(r), a: a && a.r, y: y && y.r }; }).filter(x => x.v != null);
+  const key = { v: x => -x.v, l: x => x.v, up: x => x.y == null ? 9e9 : -x.y, dn: x => x.y == null ? 9e9 : x.y }[hzSort];
+  L.sort((a, b) => key(a) - key(b));
+  const mx = Math.max(...L.map(x => x.v), .01);
+  h += `<h2 style="margin-top:16px">🏪 各店${mn[hzMet]}<small>点店名看详细</small></h2>` + hzSeg('S', hzSort, [['v', inv ? '坐得久' : '高的在前'], ['l', inv ? '坐得短' : '低的在前'], ['up', '比去年涨最多'], ['dn', '比去年跌最多']]);
+  h += '<div class="card hzl"><div class="hzr hd"><span></span><span>店</span><span>' + (inv ? '分钟' : '回／天') + '</span><span>' + c1.n + '</span><span>' + cy.n + '</span></div>' + L.map((x, i) => {
+    const o = hzOpen === x.s.n;
+    let q = `<div class="hzr${o ? ' on' : ''}" onclick="hzSet('O',${jq(x.s.n)})"><span>${i + 1}</span><span><b>${esc(x.s.n)}</b><i class="bar"><i style="width:${x.v / mx * 100}%;background:var(--brand)"></i></i></span><span><b>${inv ? Math.round(x.v) : x.v.toFixed(2)}</b></span><span>${hzPc(x.a, inv)}</span><span>${hzPc(x.y, inv)}</span></div>`;
+    if (o) q += `<div class="hzd"><div class="hzm">${['t', 'p', 's'].map(m => `<span>${mn[m]}<b>${hzF(hzVal(x.r, m), m)}</b></span>`).join('')}<span>每天<b>${(x.r.g / x.r.n).toFixed(1)} 组</b></span></div><div class="note">${x.s.t} 张桌${x.s.p ? `・${x.s.p} 个座位（座位表格）` : '（收银台登记）'}；数据从 ${esc(x.s.a.slice(2).replace(/-/g, '/'))} 起${x.s.z < HZ.hd.to ? `，到 ${esc(x.s.z.slice(2).replace(/-/g, '/'))} 为止` : ''}</div>`
+      + `<div class="hzt">每个月的${mn[hzMet]} <small>灰线＝去年同月</small></div>${hzMonths([x.s], hzP === 'm' ? P.a.slice(0, 7) : '')}`
+      + (hzP !== 'd' && hzW === 'all' ? (w => w ? `<div class="hzt">星期几</div>${w}` : '')(hzWeek([x.s], P.D)) : '') + hzHours(x.s, P.a, P.b) + hzTables(x.s, P.a, P.b)
+      + (hzP !== 'd' ? `<div class="hzt">每天 <small>最多 31 天</small></div>${hzDaily([x.s], P)}` : '') + '</div>';
+    return q;
+  }).join('') + '</div>';
+  if (hzP !== 'd') h += `<div class="card hzc" style="margin-top:10px"><div class="hzt" style="cursor:pointer" onclick="hzSet('D','')">📅 全部店每天的数字 ${hzDays ? '▲ 收起' : '▼ 打开'}</div>${hzDays ? hzDaily(S, P) : ''}</div>`;
+  h += '<p class="note">📌 <b>桌子回转</b>＝客人组数 ÷ 桌数；<b>座位回转</b>＝客人数 ÷ 座位数，宴会大团多的店看这个比较准（连几张桌只算 1 组）；<b>坐多久</b>＝开台到结账。桌数・座位数用股东给的座位表格。数字来自收银台每一单，早班＝15 点前开台；外卖补登、误开的不算，评价免单的客人要算。立川两台收银分开看。三幸園不在里面。每天中午 1 点多更新到前一天。</p></div>';
+  return h;
+}
+// ===== 回转率 完 =====
 
 // ================= 🍸 指定酒销量 =================
 // 12/11 提需求 Y26（运营部 本部 曾）：TEAジン・ワンカップミニ大吟醸・ホワイトティースパークリング・4 杯「〜の魔法」各店 11/1 起累计＋当日（最近一个营业日）。
@@ -1266,7 +1434,7 @@ function hcCard() {
   h += '</table></div>';
   const ask = R['待确认'] || [];
   if (ask.length && !SEL) h += '<div class="card" style="border-left:4px solid var(--warn);margin-top:8px"><b>🤔 待确认 ' + ask.length + ' 处</b>' + ask.map(t => '<div class="tyc">' + esc(t) + '</div>').join('') + '</div>';
-  h += '<p class="note">来源：KA 云端「各店评价业绩成本指标」' + esc(m.replace('-', '.').slice(2)) + ' 月的 ' + (R['平台'] || []).map(p => AB[p] || p).join('・') + ' 页（' + esc(R['来源'] || '') + '，' + esc(String(R['读取'] || '').slice(5)) + ' 汇总，每天 12 点跟着评价页更新）。' +
+  h += '<p class="note">来源：KA 云端「各店评价业绩成本指标」' + esc(m.replace('-', '.').slice(2)) + ' 月的 ' + (R['平台'] || []).map(p => esc(AB[p] || p)).join('・') + ' 页（' + esc(R['来源'] || '') + '，' + esc(String(R['读取'] || '').slice(5)) + ' 汇总，每天 12 点跟着评价页更新）。' +
     '好评＝每天「引导」＋「带照片评价」（和表上好评累计同算法）；差评＝「差评」格；「和店内无关的差评」不计入差评合计，最后一列单列。两个品牌页的店加在一起；— ＝那个平台的页上没有这家店。这是店里登记的数，和平台页面上实际读到的条数（上面）不一定一样。' +
     ((R['核对'] || []).length ? '<br>核对：' + R['核对'].map(esc).join('<br>') : '') + '</p></div>';
   return h;
