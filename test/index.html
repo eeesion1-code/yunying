@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <base href="../">
-<meta name="test-base" content="1a2ed72d1700">
+<meta name="test-base" content="8e19dd290646">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>运营部</title>
@@ -218,6 +218,8 @@ button:active,.seg button:active,.tabs button:active,a:active{opacity:.6}
 .hzr>span:first-child{color:var(--faint);font-size:12px}.hzr>span:nth-child(n+3){text-align:right;font-variant-numeric:tabular-nums;font-weight:700}.hzr.hd>span{font-weight:400!important}.hzr b{font-size:15px}.hzr>span:nth-child(3) b{font-size:18px}.hzr .bar{display:block;height:5px;margin-top:4px}.hzr.on{background:var(--soft)}
 .hzd{background:var(--soft);padding:8px 8px 12px;margin:0 -8px}.hzd .hzt{margin-top:12px}.hzm{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;font-size:11px;color:var(--sub);text-align:center}.hzm b{display:block;font-size:17px;color:var(--ink)}
 .hzq{display:flex;flex-wrap:wrap;gap:4px}.hzq span{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:2px 7px;font-size:12px;color:var(--sub)}.hzq b{margin-left:5px;color:var(--ink)}.hzq .few{background:var(--warnBg);color:var(--warn)}.hzq .few b{color:var(--warn)}
+.hzw{margin:0 0 10px;table-layout:fixed}.hzw th:last-child,.hzw td:last-child{width:104px;white-space:nowrap;vertical-align:top}.hzw th b{font-size:14px;color:var(--ink)}.hzw td:first-child{overflow-wrap:anywhere;line-height:1.45}.hzs3{font-size:15px;margin:14px 0 4px}.hzs3 small{font-weight:400;color:var(--sub);font-size:12px}
+.hzr .hzi{display:block;margin-top:3px;font-size:11px;color:var(--sub);white-space:nowrap}.hzx .tbl{width:100%}.hzx .tbl small{color:var(--sub);font-weight:400;white-space:nowrap}
 /* 回转率 完 */
 </style>
 </head>
@@ -308,7 +310,7 @@ function navBack() { if (NAVS.length) history.back(); else { const f = navTop();
   addEventListener('touchcancel', () => { on = false; hide(); }, { passive: true });
 })();
 
-const APPV = 'yunying-v82';   // 独立 APP 的版本号：和 sw.js 的 V 一起改（checkUpdate 用）
+const APPV = 'yunying-v83';   // 独立 APP 的版本号：和 sw.js 的 V 一起改（checkUpdate 用）
 const IN_KZ = /\/kongzhuo\//.test(location.pathname);
 const PVST = IN_KZ && (localStorage.getItem('asRole') === 'staff' || localStorage.getItem('asStaff') === '1');   // 11/19 老板在空桌一览点「👀 运营部画面／店长画面」→ 按店长权限看
 function exitPreview() { ['asRole', 'asStaff', 'last', 'acrq'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} }); location.href = './'; }
@@ -855,9 +857,9 @@ function renderRvd() {
 
 // ================= 🔄 回转率 =================
 // 12/15 股东：「讨论店铺的回转率」→ 放运营部 APP；「之前做APP开始的数据或者很早之前能做的数据都做上去，并且可以有对比」
-// 电脑 运营部\回转率\回转率.py（收银台订单，2025-08-01 起）写云端「回转率」页 → 后台 what=hz（股东・运营部密码）。没有营业额。只放内存。
-// 行：hd 总头（st＝店・席位数 t・座位数 p）、d 每店每月每天 [早班组,晚班组,早班客,晚班客,坐的分钟,坐的组数]、x 每店每月 每小时占桌（平日・周五六・周日祝）＋每桌组数
-let HZ = null, hzBusy = false, hzErr = '', hzP = LS.get('hzP', '7'), hzM = '', hzA = '', hzB = '', hzT = 'all', hzW = 'all', hzMet = LS.get('hzMet', 't'), hzSort = 'v', hzOpen = '', hzDays = false;
+// 电脑 运营部\回转率\回转率.py（收银台订单）写云端「回转率」页 → 后台 what=hz（股东・运营部密码）。没有营业额。只放内存。
+// 行：hd 总头（st＝店・席位数 t・座位数 p）、d 每店每月每天 [早班组,晚班组,早班客,晚班客,坐的分钟,坐的组数,(没算的评价组数)]、ad 每店每月广告费 [H,G,T,R]、ap 每店每个网页 [品牌,平台,页面名,网址,{月:金额},{月:备注}]、x 每店每月 每小时占桌（平日・周五六・周日祝）＋每桌组数
+let HZ = null, hzBusy = false, hzErr = '', hzP = LS.get('hzP', '7'), hzM = '', hzA = '', hzB = '', hzT = 'all', hzW = 'all', hzMet = LS.get('hzMet', 't'), hzSort = 'v', hzOpen = '', hzDays = false, hzPgs = false;
 const HZ_WK = ['日', '一', '二', '三', '四', '五', '六'];
 const hzAdd = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10), hzDow = d => new Date(d + 'T00:00:00Z').getUTCDay(), hzMd = d => `${+d.slice(5, 7)}/${+d.slice(8)}`, hzYm = m => `${m.slice(2, 4)}年${+m.slice(5)}月`;
 const hzMAdd = (m, n) => { const t = +m.slice(0, 4) * 12 + (+m.slice(5)) - 1 + n; return `${Math.floor(t / 12)}-${String(t % 12 + 1).padStart(2, '0')}`; };
@@ -876,9 +878,11 @@ async function loadHz() {
   if (tab === 'hz') renderSoon();
 }
 function hzIndex(d) {
-  const o = { at: d.at, hd: d.rows.find(r => r.k === 'hd') || {}, V: {}, X: {} };
+  const o = { at: d.at, hd: d.rows.find(r => r.k === 'hd') || {}, V: {}, X: {}, A: {}, G: {} };
   d.rows.forEach(r => {
     if (r.k === 'd') { const v = o.V[r.s] = o.V[r.s] || {}; r.v.forEach((x, i) => { if (x) v[`${r.m}-${String(i + 1).padStart(2, '0')}`] = x; }); }
+    if (r.k === 'ad') o.A[r.s] = r.v;
+    if (r.k === 'ap') o.G[r.s] = r.v;
     if (r.k === 'x') (o.X[r.s] = o.X[r.s] || {})[r.m] = r;
   });
   o.hol = new Set(o.hd.hol || []); o.st = o.hd.st || [];
@@ -927,7 +931,7 @@ const hzF = (v, m) => v == null ? '—' : (m || hzMet) === 's' ? Math.round(v) +
 const hzPc = (r, inv) => r == null ? '<span class="hzn">—</span>' : Math.abs(r) < .005 ? '<span class="hzn">±0%</span>' : `<span class="${r > 0 !== !!inv ? 'up' : 'dn'}">${r > 0 ? '▲' : '▼'}${Math.abs(r * 100).toFixed(Math.abs(r) < .1 ? 1 : 0)}%</span>`;
 function hzSet(k, v) {
   if (k === 'P') { hzP = v; if (v === 'm') hzM = HZ.hd.to.slice(0, 7); if (v === 'd') { hzA = HZ.hd.to; hzW = 'all'; } if (v === 'r' && (!hzA || !hzB || hzA >= hzB)) { hzB = HZ.hd.to; hzA = hzAdd(hzB, -29); } LS.set('hzP', v === 'r' || v === 'm' ? '7' : v); }
-  else if (k === 'M') { hzP = 'm'; hzM = v; } else if (k === 'A') hzA = v; else if (k === 'B') hzB = v; else if (k === 'T') hzT = v; else if (k === 'W') hzW = v; else if (k === 'Met') { hzMet = v; LS.set('hzMet', v); } else if (k === 'S') hzSort = v; else if (k === 'O') hzOpen = hzOpen === v ? '' : v; else if (k === 'D') hzDays = !hzDays;
+  else if (k === 'M') { hzP = 'm'; hzM = v; } else if (k === 'A') hzA = v; else if (k === 'B') hzB = v; else if (k === 'T') hzT = v; else if (k === 'W') hzW = v; else if (k === 'Met') { hzMet = v; LS.set('hzMet', v); } else if (k === 'S') hzSort = v; else if (k === 'O') hzOpen = hzOpen === v ? '' : v; else if (k === 'D') hzDays = !hzDays; else if (k === 'G') hzPgs = !hzPgs;
   render();
 }
 const hzSeg = (k, cur, L) => '<div class="seg hzs">' + L.map(([v, n]) => `<button class="${cur === v ? 'on' : ''}" onclick="hzSet('${k}','${v}')">${n}</button>`).join('') + '</div>';
@@ -960,6 +964,42 @@ function hzTables(s, a, b) {
   const mid = L[Math.floor(L.length / 2)][1], few = x => x[1] < mid * .4;
   return `<div class="hzt">每张桌用了几次 <small>${ms.length > 1 ? hzYm(ms[0]) + '〜' + hzYm(ms[ms.length - 1]) : hzYm(ms[0])}营业 ${n} 天；黄色＝比别的桌少很多</small></div><div class="hzq">` + L.map(x => `<span class="${few(x) ? 'few' : ''}">${esc(x[0])}<b>${x[1]}</b></span>`).join('') + '</div>';
 }
+/* 广告费（员工的广告费表，每月一个数）：那个月没有就用前面最近的一个月；每组广告费＝那个月广告费 ÷ 那个月组数 */
+const hzAdSum = v => v ? v.reduce((a, x) => a + x, 0) : 0, hzWan = v => v ? (v / 1e4).toFixed(v < 995e3 ? 1 : 0) + '万' : '—';
+function hzAdM(m) { const L = [...new Set(Object.values(HZ.A).flatMap(v => Object.keys(v)))].sort().filter(x => x <= m); return L[L.length - 1] || ''; }
+function hzAd(s, m) {
+  const v = (HZ.A[s.n] || {})[m], a = hzAdSum(v); if (!a) return null;
+  const V = HZ.V[s.n] || {}; let g = 0, n = 0; hzList(m + '-01', hzMEnd(m)).forEach(d => { if (V[d]) { g += V[d][0] + V[d][1]; n++; } });
+  return { a, v, g, per: g && n > 20 ? a / g : null };
+}
+/* 店铺大小分 3 档：看同样大小的店差多少 */
+function hzSize(L, M) {
+  const K = [['小店', '14 桌以下', x => x.s.t <= 14], ['中店', '15〜21 桌', x => x.s.t > 14 && x.s.t <= 21], ['大店', '22 桌以上', x => x.s.t > 21]], av = a => a.length ? a.reduce((t, x) => t + x, 0) / a.length : null;
+  return '<table class="tbl"><tr><th>店铺大小</th><th>店数</th><th>' + { t: '桌子回转', p: '座位回转', s: '坐多久' }[hzMet] + '</th><th>广告费／店</th><th>每组广告费</th></tr>' + K.map(([n, t, f]) => {
+    const l = L.filter(f), A = l.map(x => x.ad).filter(x => x), B = A.filter(x => x.per != null), g = B.reduce((t, x) => t + x.g, 0); if (!l.length) return '';
+    const q = hzSum(l.map(x => x.s), hzPeriod().D);
+    return `<tr><td><b>${n}</b> <small>${t}</small></td><td>${l.length}</td><td><b>${hzF(hzVal(q))}</b></td><td>${hzWan(av(A.map(x => x.a)))}</td><td>${g ? fmt(Math.round(B.reduce((t, x) => t + x.a, 0) / g)) + ' 円' : '—'}</td></tr>`;
+  }).join('') + '</table>';
+}
+/* 12/15 股东「每一个店名对应的每一个网页的所有平台」：这家店每个品牌店名 × 4 个平台的网页和那个月的广告费 */
+function hzPages(n, m) {
+  const L = (HZ.G[n] || []).filter(x => m in x[4]), B = [...new Set(L.map(x => x[0]))]; if (!L.length) return '<div class="note">广告费表里没有这家的网页。</div>';
+  const yen = v => v == null ? '—' : fmt(v) + ' 円', sum = l => l.reduce((t, x) => t + (x[4][m] || 0), 0), pm = hzMAdd(m, -1);
+  return B.map(b => { const l = L.filter(x => x[0] === b);
+    return `<table class="tbl hzw"><tr><th><b>${esc(b)}</b></th><th>合计 ${yen(sum(l))}</th></tr>` + [['H', 'ホットペッパー', 'h'], ['T', '食べログ', 't'], ['G', 'ぐるなび', ''], ['R', 'Retty', '']].map(([k, nm, c]) => {
+      const q = l.filter(x => x[1] === k);
+      return (q.length ? q : [null]).map(x => `<tr><td><small style="font-weight:700${c ? `;color:var(--${c})` : ''}">${nm}</small><br>${x ? (/^https:/.test(x[3]) ? `<a href="${esc(x[3])}" target="_blank" rel="noopener">${esc(x[2])} ↗</a>` : esc(x[2])) : '<span class="hzn">没有网页</span>'}${x && x[5][m] ? `<br><small>${esc(x[5][m])}</small>` : ''}</td><td>${x ? yen(x[4][m]) : '—'}${x && pm in x[4] && (x[4][pm] || 0) !== (x[4][m] || 0) ? `<br><small>上个月 ${yen(x[4][pm])}</small>` : ''}</td></tr>`).join('');
+    }).join('') + '</table>'; }).join('');
+}
+/* 每月：回转率和广告费放在一起看 */
+function hzAdTbl(S) {
+  const ms = [...new Set(S.flatMap(s => Object.keys(HZ.A[s.n] || {})))].sort().reverse().slice(0, 13); if (!ms.length) return '<div class="note">广告费表里没有这家。</div>';
+  return '<table class="tbl"><tr><th>月</th><th>桌子回转</th><th>组</th><th>广告费</th><th>每组广告费</th></tr>' + ms.map(m => {
+    const D = hzList(m + '-01', hzMEnd(m)); let a = 0, g = 0, b = 0; const r = { g: 0, t: 0 };
+    S.forEach(s => { const V = HZ.V[s.n] || {}, x = hzAdSum((HZ.A[s.n] || {})[m]); let q = 0; D.forEach(d => { if (V[d]) { q += V[d][0] + V[d][1]; r.t += s.t; } }); r.g += q; a += x; if (x && q) { b += x; g += q; } });
+    return `<tr><td>${hzYm(m)}</td><td><b>${r.t ? (r.g / r.t).toFixed(2) : '—'}</b></td><td>${fmt(r.g)}</td><td>${hzWan(a)}</td><td>${g ? fmt(Math.round(b / g)) + ' 円' : '—'}</td></tr>`;
+  }).join('') + '</table>';
+}
 function hzDaily(S, P) {
   const D = P.D.filter(d => hzOk(d, hzW)).slice(-31).reverse();
   return '<table class="tbl"><tr><th>日子</th><th>回转</th><th>组</th><th>客</th><th>比上周同日</th><th>比去年同日</th></tr>' + D.map(d => { const r = hzSum(S, [d], 'all'); if (!r.n) return ''; const c = hzCmpD(S, d, 7), y = hzCmpD(S, d, 364); return `<tr><td>${hzMd(d)}（${HZ.hol.has(d) ? '祝' : HZ_WK[hzDow(d)]}）</td><td><b>${hzF(hzVal(r))}</b></td><td>${fmt(r.g)}</td><td>${fmt(r.p)}</td><td>${hzPc(c, hzMet === 's')}</td><td>${hzPc(y, hzMet === 's')}</td></tr>`; }).join('') + '</table>';
@@ -983,23 +1023,26 @@ function renderHz() {
   h += `<div class="card hzc"><div class="hzt">每个月的${mn[hzMet]} <small>灰线＝去年同月（这个月比到同一天），点柱子看那个月</small></div>${hzMonths(S, hzP === 'm' ? P.a.slice(0, 7) : '')}</div>`;
   if (hzP !== 'd' && hzW === 'all') { const w = hzWeek(S, P.D); if (w) h += `<div class="card hzc"><div class="hzt">星期几 <small>${P.nm} ${P.rg}</small></div>${w}</div>`; }
   // 各店
-  const c1 = P.C[0], cy = P.C[P.C.length - 1];
-  let L = act.map(s => { const r = hzSum([s], P.D), a = hzCmp([s], P.D, c1.D), y = hzCmp([s], P.D, cy.D); return { s, r, v: hzVal(r), a: a && a.r, y: y && y.r }; }).filter(x => x.v != null);
-  const key = { v: x => -x.v, l: x => x.v, up: x => x.y == null ? 9e9 : -x.y, dn: x => x.y == null ? 9e9 : x.y }[hzSort];
+  const c1 = P.C[0], cy = P.C[P.C.length - 1], M = hzAdM(P.b.slice(0, 7)), Mn = M ? `${+M.slice(5)}月` : '';
+  let L = act.map(s => { const r = hzSum([s], P.D), a = hzCmp([s], P.D, c1.D), y = hzCmp([s], P.D, cy.D); return { s, r, v: hzVal(r), a: a && a.r, y: y && y.r, ad: M ? hzAd(s, M) : null }; }).filter(x => x.v != null);
+  const key = { v: x => -x.v, l: x => x.v, up: x => x.y == null ? 9e9 : -x.y, dn: x => x.y == null ? 9e9 : x.y, t: x => -x.s.t, ad: x => -(x.ad ? x.ad.a : 0), pg: x => -(x.ad && x.ad.per || 0) }[hzSort];
   L.sort((a, b) => key(a) - key(b));
   const mx = Math.max(...L.map(x => x.v), .01);
-  h += `<h2 style="margin-top:16px">🏪 各店${mn[hzMet]}<small>点店名看详细</small></h2>` + hzSeg('S', hzSort, [['v', inv ? '坐得久' : '高的在前'], ['l', inv ? '坐得短' : '低的在前'], ['up', '比去年涨最多'], ['dn', '比去年跌最多']]);
+  h += `<div class="card hzc hzx"><div class="hzt">店铺大小和广告费 <small>广告费用${M ? hzYm(M) : '—'}的${M && M < P.b.slice(0, 7) ? '（' + hzYm(P.b.slice(0, 7)) + '的表还没有）' : ''}；每组广告费＝那个月广告费 ÷ 组数</small></div>${hzSize(L, M)}</div>`;
+  h += `<h2 style="margin-top:16px">🏪 各店${mn[hzMet]}<small>点店名看详细</small></h2>` + hzSeg('S', hzSort, [['v', inv ? '坐得久' : '高的在前'], ['l', inv ? '坐得短' : '低的在前'], ['up', '比去年涨最多'], ['dn', '比去年跌最多'], ['t', '桌子多'], ['ad', '广告费多'], ['pg', '每组广告费高']]);
   h += '<div class="card hzl"><div class="hzr hd"><span></span><span>店</span><span>' + (inv ? '分钟' : '回／天') + '</span><span>' + c1.n + '</span><span>' + cy.n + '</span></div>' + L.map((x, i) => {
     const o = hzOpen === x.s.n;
-    let q = `<div class="hzr${o ? ' on' : ''}" onclick="hzSet('O',${jq(x.s.n)})"><span>${i + 1}</span><span><b>${esc(x.s.n)}</b><i class="bar"><i style="width:${x.v / mx * 100}%;background:var(--brand)"></i></i></span><span><b>${inv ? Math.round(x.v) : x.v.toFixed(2)}</b></span><span>${hzPc(x.a, inv)}</span><span>${hzPc(x.y, inv)}</span></div>`;
+    let q = `<div class="hzr${o ? ' on' : ''}" onclick="hzSet('O',${jq(x.s.n)})"><span>${i + 1}</span><span><b>${esc(x.s.n)}</b><i class="bar"><i style="width:${x.v / mx * 100}%;background:var(--brand)"></i></i><small class="hzi">${x.s.t}桌${x.ad ? `・广告${hzWan(x.ad.a)}${x.ad.per ? `・每组${fmt(Math.round(x.ad.per))}円` : ''}` : ''}</small></span><span><b>${inv ? Math.round(x.v) : x.v.toFixed(2)}</b></span><span>${hzPc(x.a, inv)}</span><span>${hzPc(x.y, inv)}</span></div>`;
     if (o) q += `<div class="hzd"><div class="hzm">${['t', 'p', 's'].map(m => `<span>${mn[m]}<b>${hzF(hzVal(x.r, m), m)}</b></span>`).join('')}<span>每天<b>${(x.r.g / x.r.n).toFixed(1)} 组</b></span></div><div class="note">${x.s.t} 张桌${x.s.p ? `・${x.s.p} 个座位（座位表格）` : '（收银台登记）'}；数据从 ${esc(x.s.a.slice(2).replace(/-/g, '/'))} 起${x.s.z < HZ.hd.to ? `，到 ${esc(x.s.z.slice(2).replace(/-/g, '/'))} 为止` : ''}</div>`
       + `<div class="hzt">每个月的${mn[hzMet]} <small>灰线＝去年同月</small></div>${hzMonths([x.s], hzP === 'm' ? P.a.slice(0, 7) : '')}`
-      + (hzP !== 'd' && hzW === 'all' ? (w => w ? `<div class="hzt">星期几</div>${w}` : '')(hzWeek([x.s], P.D)) : '') + hzHours(x.s, P.a, P.b) + hzTables(x.s, P.a, P.b)
+      + (hzP !== 'd' && hzW === 'all' ? (w => w ? `<div class="hzt">星期几</div>${w}` : '')(hzWeek([x.s], P.D)) : '') + `<div class="hzt">广告费和回转率 <small>${x.ad ? Mn + '：' + [['ホットペッパー', 0], ['食べログ', 2], ['ぐるなび', 1], ['Retty', 3]].filter(k => x.ad.v[k[1]]).map(k => k[0] + ' ' + hzWan(x.ad.v[k[1]])).join('・') : ''}</small></div>` + hzAdTbl([x.s]) + `<div class="hzt">每个网页的广告费 <small>${M ? hzYm(M) : ''}，点名字打开网页</small></div>` + hzPages(x.s.n, M) + hzHours(x.s, P.a, P.b) + hzTables(x.s, P.a, P.b)
       + (hzP !== 'd' ? `<div class="hzt">每天 <small>最多 31 天</small></div>${hzDaily([x.s], P)}` : '') + '</div>';
     return q;
   }).join('') + '</div>';
+  h += `<div class="card hzc hzx" style="margin-top:10px"><div class="hzt">全部店每个月的广告费和回转率</div>${hzAdTbl(S)}</div>`;
+  if (M) h += `<div class="card hzc hzx" style="margin-top:10px"><div class="hzt" style="cursor:pointer" onclick="hzSet('G','')">📃 每家店每个网页的广告费（${hzYm(M)}） ${hzPgs ? '▲ 收起' : '▼ 打开'}</div>${hzPgs ? HZ.st.filter(s => (HZ.G[s.n] || []).some(x => M in x[4])).map(s => `<h3 class="hzs3">${esc(s.n)} <small>合计 ${hzWan(hzAdSum((HZ.A[s.n] || {})[M]))}</small></h3>${hzPages(s.n, M)}`).join('') : ''}</div>`;
   if (hzP !== 'd') h += `<div class="card hzc" style="margin-top:10px"><div class="hzt" style="cursor:pointer" onclick="hzSet('D','')">📅 全部店每天的数字 ${hzDays ? '▲ 收起' : '▼ 打开'}</div>${hzDays ? hzDaily(S, P) : ''}</div>`;
-  h += '<p class="note">📌 <b>桌子回转</b>＝客人组数 ÷ 桌数；<b>座位回转</b>＝客人数 ÷ 座位数，宴会大团多的店看这个比较准（连几张桌只算 1 组）；<b>坐多久</b>＝开台到结账。桌数・座位数用股东给的座位表格。数字来自收银台每一单，早班＝15 点前开台；外卖补登、误开的不算，评价免单的客人要算。立川两台收银分开看。三幸園不在里面。每天中午 1 点多更新到前一天。</p></div>';
+  h += '<p class="note">📌 <b>桌子回转</b>＝客人组数 ÷ 桌数；<b>座位回转</b>＝客人数 ÷ 座位数，宴会大团多的店看这个比较准（连几张桌只算 1 组）；<b>坐多久</b>＝开台到结账。桌数・座位数用股东给的座位表格（新宿 14・渋谷 35・立川権兵衛 22 桌按 PE 收银台实际在用的桌）；广告费＝员工的广告费表（H・G・T・R，食べログ含冲榜费）。数字来自收银台每一单，早班＝15 点前开台；外卖补登、误开的不算，评价客人（レビュアー等免单）不算占桌。立川两台收银分开看。三幸園不在里面。每天中午 1 点多更新到前一天。</p></div>';
   return h;
 }
 // ===== 回转率 完 =====
@@ -1436,7 +1479,7 @@ function hcCard() {
   h += '</table></div>';
   const ask = R['待确认'] || [];
   if (ask.length && !SEL) h += '<div class="card" style="border-left:4px solid var(--warn);margin-top:8px"><b>🤔 待确认 ' + ask.length + ' 处</b>' + ask.map(t => '<div class="tyc">' + esc(t) + '</div>').join('') + '</div>';
-  h += '<p class="note">来源：KA 云端「各店评价业绩成本指标」' + esc(m.replace('-', '.').slice(2)) + ' 月的 ' + (R['平台'] || []).map(p => esc(AB[p] || p)).join('・') + ' 页（' + esc(R['来源'] || '') + '，' + esc(String(R['读取'] || '').slice(5)) + ' 汇总，每天 12 点跟着评价页更新）。' +
+  h += '<p class="note">来源：KA 云端「各店评价业绩成本指标」' + esc(m.replace('-', '.').slice(2)) + ' 月的 ' + (R['平台'] || []).map(p => AB[p] || p).join('・') + ' 页（' + esc(R['来源'] || '') + '，' + esc(String(R['读取'] || '').slice(5)) + ' 汇总，每天 12 点跟着评价页更新）。' +
     '好评＝每天「引导」＋「带照片评价」（和表上好评累计同算法）；差评＝「差评」格；「和店内无关的差评」不计入差评合计，最后一列单列。两个品牌页的店加在一起；— ＝那个平台的页上没有这家店。这是店里登记的数，和平台页面上实际读到的条数（上面）不一定一样。' +
     ((R['核对'] || []).length ? '<br>核对：' + R['核对'].map(esc).join('<br>') : '') + '</p></div>';
   return h;
