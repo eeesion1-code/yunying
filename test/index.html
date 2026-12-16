@@ -2169,8 +2169,11 @@ function prBlock(R, sel, range) {
   }
   // 11/16 发现：日报系统的レストランボード 文件 11/5 前后起有的店日混进了别的日子的预约 → 这些店日挡掉不算（等重读）
   if (PQ.length) chk += '<div class="card" style="margin-bottom:8px;font-size:13px">⚠ <b>挡掉读错的店日</b>：' + PQ.length + ' 个店日的レストランボード 列表混进了别的日子的预约（和收银台组数对不上，或和隔壁日子一模一样），先不算、自动重读<div class="tyc" style="margin-top:4px">' + PQ.slice(-12).map(x => x[0].slice(5) + ' ' + esc(x[1]) + '（' + esc(x[2]) + '）').join('、') + '</div></div>';
+  // 12/17 Y10：今天那行有「读」＝最后读到几点
+  const prT = Object.values(PR).filter(x => x['读']).pop();
+  const prRead = prT ? '<div class="card" style="margin-bottom:8px;font-size:13px">🕘 今天（' + mdw(prT['日']) + '）的数读到 <b>' + esc(prT['读'].slice(11)) + '</b>，每天 9 点・22 点更新（5 点・中午前后也会更新）' + ((prT['旧店'] || []).length ? '；<span class="dn">这次没更新到：' + prT['旧店'].map(esc).join('、') + '</span>' : '') + '</div>' : '';
   const ds = sel.filter(d => PR[d]);
-  let h = '<div class="sec" style="margin-top:18px"><div class="tyhd"><h2 style="margin:0">🌐 各平台网上预约</h2><span class="tyc">レストランボード 按受付日（那天进了多少）；大数字＝现在还留着的，取消分开写</span></div>';
+  let h = '<div class="sec" style="margin-top:18px"><div class="tyhd"><h2 style="margin:0">🌐 各平台网上预约</h2><span class="tyc">レストランボード 按受付日（那天进了多少）；大数字＝现在还留着的，取消分开写</span></div>' + prRead;
   h += chk;
   if (!ds.length) return h + '<div class="card tyc">这' + (range ? '段时间' : '天') + '还没有レストランボード 数据（10/1 起；每天早上 5 点自动读）</div></div>';
   const sum = list => {
