@@ -350,7 +350,7 @@ const pct = x => x == null ? '' : (x >= 0 ? '▲' : '▼') + Math.abs(x * 100).t
 const today = new Date(); const TD = today.toISOString().slice(0, 10);
 
 let PJ = null, HR = null, pjErr = '', hrErr = '', owner = false;
-const tabFromUrl = (location.hash.match(/^#(pj|hr|hy|ys|sy|ty|yc|qr|rk|cl|xq|rvd|hz)$/) || [])[1];   // 网址带 #hr 直接开人事评价、#hy 卫生、#pj 评价
+const tabFromUrl = (location.hash.match(/^#(pj|hr|hy|ys|sy|ty|yc|qr|rk|cl|xq|rvd|hz|jiu|sv|kc)$/) || [])[1];   // 网址带 #hr 直接开人事评价、#hy 卫生、#pj 评价、#jiu 指定酒销量（12/17 Y29）
 let syMonth = LS.get('syMonth', 'year'), syQ = '', sySort = LS.get('sySort', 'store'), syOpen = new Set();
 let tab = tabFromUrl || LS.get('pjTab', 'pj'), stSort = LS.get('pjSort', 'g'), rvPlat = '', openSt = new Set(), hrMonth = '', hrOpen = new Set(), hyOpen = new Set(), ysOpen = new Set();
 
@@ -421,7 +421,7 @@ function render() {
   SGK = []; NQK = []; SGC = [];   // 签名栏・待确认的编号表，每次重画重来
   if (BLOCKED) return;
   const ycN = ycBad().length;   // 11/16 预约异常：有订不了的页面就在按钮上显示几处
-  const tabs = HRONLY ? [['hr', '👔 人事'], ['hy', '🧹 卫生'], ['ys', '🌙 夜间服务'], ['vz', '🛂 签证名簿']] : [['sv', '💴 集团营业额'], ...(owner ? [['hz', '🔄 回转率']] : []), ['kc', '📦 库存'], ['pj', '⭐ 评价'], ['qr', '📲 谷歌扫码'], ['ty', '📅 预约'], ['rk', '🔁 回头客'], ['rvd', '🎫 评价单菜品'], ['jiu', '🍸 指定酒销量'], ['cl', '📝 处理记录'], ['yc', '🚨 预约异常' + (ycN ? ' <b style="color:#fff;background:var(--bad);border-radius:9px;padding:0 6px;font-size:12px">' + ycN + '</b>' : '')], ...(owner ? [['hr', '👔 人事'], ['sy', '👤 社员'], ['hy', '🧹 卫生'], ['ys', '🌙 夜间服务']] : [])];
+  const tabs = HRONLY ? [['hr', '👔 人事'], ['hy', '🧹 卫生'], ['ys', '🌙 夜间服务'], ['vz', '🛂 签证名簿']] : [['sv', '💴 集团营业额'], ...(owner ? [['hz', '🔄 回转率']] : []), ['jiu', '🍸 指定酒销量'], ['kc', '📦 库存'], ['pj', '⭐ 评价'], ['qr', '📲 谷歌扫码'], ['ty', '📅 预约'], ['rk', '🔁 回头客'], ['rvd', '🎫 评价单菜品'], ['cl', '📝 处理记录'], ['yc', '🚨 预约异常' + (ycN ? ' <b style="color:#fff;background:var(--bad);border-radius:9px;padding:0 6px;font-size:12px">' + ycN + '</b>' : '')], ...(owner ? [['hr', '👔 人事'], ['sy', '👤 社员'], ['hy', '🧹 卫生'], ['ys', '🌙 夜间服务']] : [])];
   { const xb = $('xqb'); if (xb) xb.className = 'xqb' + (tab === 'xq' ? ' on' : ''); }
   { const h1 = document.querySelector('header h1'); if (h1 && h1.textContent !== (HRONLY ? '人事部' : '运营部')) h1.textContent = HRONLY ? '人事部' : '运营部'; }   // 11/20 人事部密码
   $('tabs').innerHTML = tabs.map(([k, n]) => '<button class="' + (tab === k ? 'on' : '') + '" onclick="setTab(' + jq(k) + ')">' + n + '</button>').join('');
@@ -690,6 +690,12 @@ function renderChat() {
     + L.bot
     + `</div>`;
 }
+// 12/17 Y29 员工「沒找到🍸 指定酒销量」：Claude 说明里写了哪一页，就在那条下面放「直接打开」键（测试版网址＋#标签）。
+const XQ_TABN = [['jiu', '🍸 指定酒销量'], ['rvd', '🎫 评价单菜品'], ['rk', '🔁 回头客'], ['qr', '📲 谷歌扫码'], ['yc', '🚨 预约异常'], ['cl', '📝 处理记录'], ['sv', '💴 集团营业额']];
+function xqGoTab(note, url) {
+  const t = XQ_TABN.find(([k, n]) => (note || '').indexOf(n.replace(/^\S+ /, '')) >= 0);
+  return t ? `<a class="xbtn sub" style="margin-top:6px" href="${esc(String(url).split('#')[0] + '#' + t[0])}" target="_blank">👉 直接打开测试版「${esc(t[1])}」</a>` : '';
+}
 function renderXq() {
   let h = `<div class="xq"><div class="card"><input id="xqw" placeholder="你的名字・店名（例：上野 王）" value="${esc(LS.get('xqWho', ''))}" maxlength="12" onchange="meSave(this.value);fdRe()">${fdBox()}</div><div id="fdb">${fdHtml()}</div><div id="fdrest">`;
   if (fdQ.trim()) return h + '</div></div>';   // 正在搜：下面先不画
@@ -705,7 +711,7 @@ function renderXq() {
   if (dept.length) {   // 11/20 部门先看测试版
     const url = (dept.find(r => r.test) || {}).test || XQ.test || 'test/';
     h += `<div class="card" style="border:2px solid #2563eb"><div class="ct">🧪 测试版做好了：请先看（${dept.length} 条）</div>`
-      + dept.map(r => `<div class="row"><b>${esc(r.id)}</b>　<small>${esc(whoN(r.who))}　${esc(r.t.slice(5))}</small><div style="white-space:pre-wrap">${imgTxt(txN(r.v))}</div>${r.note ? `<div class="note">🛠 Claude：${esc(r.note)}</div>` : ''}</div>`).join('')
+      + dept.map(r => `<div class="row"><b>${esc(r.id)}</b>　<small>${esc(whoN(r.who))}　${esc(r.t.slice(5))}</small><div style="white-space:pre-wrap">${imgTxt(txN(r.v))}</div>${r.note ? `<div class="note">🛠 Claude：${esc(r.note)}</div>` : ''}${xqGoTab(r.note, url)}</div>`).join('')
       + `<a class="xbtn sub" href="${esc(url)}" target="_blank">🧪 打开测试版看看</a>`
       + `<div class="two"><button class="g" onclick="xqDok()">👍 满意，交股东</button><button class="r" onclick="xqDb=!xqDb;xqMsg='';render()">✏️ 还要改</button></div>`
       + (xqDb ? `<textarea id="xqdwhy" placeholder="还要改哪里、改成什么样（必填）" maxlength="500"></textarea><button class="xbtn" onclick="xqDbGo()">交给 Claude 接着改</button>${xqMsg}` : '')
