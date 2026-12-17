@@ -793,19 +793,31 @@ function renderQrk() {
 // 电脑 运营部\レビュアー割引\レビュアー割引菜品.py 读取消日报系统每天下载的收银资料（PE・ダイニー・Air）→ 云端「レビュアー割引菜品」→ 后台 what=rvd。
 // 行：rvdm＝说明（月份・到哪天・单数），rvd＝一家店（s 店名、n 单数、disc 评价优惠合计、d [[菜名, 份数, 金额]…]），rvda＝全店合计 d [[菜名, 份数, 金额, 几家店]…]。
 // 11/26 陈 退回：「每家店合计的菜品保留，另外也把每张小票也分别统计出来，可以看出是多少组、每组吃了多少费用」→ rvd 行加 o（每张单）：[[日期, 单号, 人数, 菜单价合计, 评价优惠, [[菜名, 份数, 金额]…]]…]（电脑程序加好前没有 o，显示「准备中」）。
-let RVD = cacheGet('rvd'), rvdBusy = false, rvdErr = '', rvdOpen = new Set(), rvdAllN = 30, rvdOrd = new Set(), rvdOne = new Set();
+// 12/17 Y32（陈・Y31 对话转来）：①加月份选择，10 月起每月都能看 → 请求 what=rvd&m=YYYY-MM（后台按月读；行里有 mo 字段时网页自己按月筛）；②全店合计・每家店加「人数」（每张单 o[2] 相加），町田两家 Air 没有人数 → 标「人数不全」。
+let RVD = cacheGet('rvd'), rvdBusy = false, rvdErr = '', rvdOpen = new Set(), rvdAllN = 30, rvdOrd = new Set(), rvdOne = new Set(), rvdMon = '', RVDM = {};
+function rvdMonths() {
+  const t = new Date(Date.now() + 9 * 3600e3), cur = t.toISOString().slice(0, 7), L = [];
+  let y = 2026, mo = 10;
+  while (true) { const s = y + '-' + String(mo).padStart(2, '0'); if (s > cur) break; L.push(s); mo++; if (mo > 12) { mo = 1; y++; } }
+  return L;
+}
+function rvdSet(mm) { rvdMon = mm === rvdMonths().slice(-1)[0] ? '' : mm; rvdOpen.clear(); rvdOrd.clear(); rvdOne.clear(); rvdAllN = 30; render(); loadRvd(); }
 async function loadRvd() {
   if (rvdBusy) return;
+  const want = rvdMon;
   rvdBusy = true; rvdErr = ''; if (tab === 'rvd') render();
   try {
-    const d = await api('rvd');
-    if (d && Array.isArray(d.rows)) { RVD = d; cachePut('rvd', d); }
+    const d = await api(want ? 'rvd&m=' + want : 'rvd');
+    if (d && Array.isArray(d.rows)) { if (want) RVDM[want] = d; else { RVD = d; cachePut('rvd', d); } }
     else if (d && d.error === 'device') { rvdBusy = false; return blockDevice(d); }
     else rvdErr = '读不到评价单菜品数据（后台还没部署新版本）';
   } catch (e) { rvdErr = '网络不通，显示的是上次的数据'; }
   rvdBusy = false;
+  if (want !== rvdMon) return loadRvd();
   if (tab === 'rvd') renderSoon();
 }
+const rvdPpl = r => Array.isArray(r.o) ? r.o.reduce((t, x) => t + (+x[2] || 0), 0) : 0;
+const rvdPartial = r => !!r.pi || /町田/.test(r.s || '') || (Array.isArray(r.o) && r.o.some(x => !(+x[2])));
 function rvdTog(s) { if (rvdOpen.has(s)) rvdOpen.delete(s); else rvdOpen.add(s); render(); }
 function rvdOrdTog(s) { if (rvdOrd.has(s)) rvdOrd.delete(s); else rvdOrd.add(s); render(); }
 function rvdOneTog(k) { if (rvdOne.has(k)) rvdOne.delete(k); else rvdOne.add(k); render(); }
@@ -830,26 +842,37 @@ function rvdOrders(r) {
   return h + '</div>';
 }
 function renderRvd() {
-  const R = (RVD && RVD.rows) || [], m = R.find(r => r.k === 'rvdm') || {}, S0 = R.filter(r => r.k === 'rvd'), A = (R.find(r => r.k === 'rvda') || {}).d || [];
-  if (!S0.length) return '<div class="sec"><p class="note">' + esc(rvdErr || (rvdBusy ? '读取中…' : '还没有评价单菜品数据')) + '</p></div>';
+  const ML = rvdMonths(), selM = rvdMon || ML[ML.length - 1];
+  const seg = '<div class="seg">' + ML.map(mm => '<button class="' + (mm === selM ? 'on' : '') + '" onclick="rvdSet(' + jq(mm) + ')">' + +mm.slice(5) + '月' + (mm === ML[ML.length - 1] ? '（进行中）' : '') + '</button>').join('') + '</div>';
+  const DD = rvdMon ? RVDM[rvdMon] : RVD;
+  let R = (DD && DD.rows) || [];
+  if (R.some(r => r.mo)) R = R.filter(r => !r.mo || r.mo === selM);
+  const m = R.find(r => r.k === 'rvdm') || {}, S0 = R.filter(r => r.k === 'rvd'), A = (R.find(r => r.k === 'rvda') || {}).d || [];
+  const M = m.month || '';
+  if (rvdMon && !DD) return '<div class="sec"><h2>🎫 评价单菜品</h2>' + seg + '<p class="note">' + esc(rvdErr || (rvdBusy ? '读取中…' : '还没有这个月的数据')) + '</p></div>';
+  if (rvdMon && M && M !== rvdMon) return '<div class="sec"><h2>🎫 评价单菜品</h2>' + seg + '<p class="note">📅 ' + +rvdMon.slice(5) + '月的数据电脑正在按月整理（10 月起每个月都会放上来），做好后这里自动显示。现在请先看 ' + +M.slice(5) + '月。</p></div>';
+  if (!S0.length) return '<div class="sec"><h2>🎫 评价单菜品</h2>' + seg + '<p class="note">' + esc(rvdErr || (rvdBusy ? '读取中…' : '还没有评价单菜品数据')) + '</p></div>';
   const S1 = SEL ? S0.filter(r => rvdKey(r.s).includes(rvdKey(SEL))) : S0, S = S1.length ? S1 : S0;
-  const nO = S.reduce((t, r) => t + r.n, 0), nD = S.reduce((t, r) => t + r.disc, 0), M = m.month || '';
+  const nO = S.reduce((t, r) => t + r.n, 0), nD = S.reduce((t, r) => t + r.disc, 0);
   const SO = S.filter(r => Array.isArray(r.o)), oN = SO.reduce((t, r) => t + r.o.length, 0), oT = SO.reduce((t, r) => t + r.o.reduce((u, x) => u + (+x[3] || 0), 0), 0);
+  const nP = S.reduce((t, r) => t + rvdPpl(r), 0), SP = S.filter(rvdPartial);
   const tbl = (L, wide) => '<table class="tbl"><tr><th style="text-align:left">菜品</th><th>份数</th><th>金额<br><small>菜单价</small></th>' + (wide ? '<th>几家店</th>' : '') + '</tr>' +
     L.map(x => '<tr><td style="text-align:left">' + esc(x[0]) + '</td><td><b>' + fmt(x[1]) + '</b></td><td>' + fmt(x[2]) + '</td>' + (wide ? '<td>' + fmt(x[3]) + '</td>' : '') + '</tr>').join('') + '</table>';
-  let h = '<div class="sec"><h2>🎫 评价单菜品<small>' + esc(M ? +M.slice(5) + '月' : '') + ' 1日〜' + esc((m.upto || '').slice(5).replace('-', '/')) + '：用了评价优惠（レビュアー割引・口コミ等）的单里点了什么</small></h2>';
+  let h = '<div class="sec"><h2>🎫 评价单菜品<small>' + esc(M ? +M.slice(5) + '月' : '') + ' 1日〜' + esc((m.upto || '').slice(5).replace('-', '/')) + '：用了评价优惠（レビュアー割引・口コミ等）的单里点了什么</small></h2>' + seg;
   if (rvdErr) h += '<p class="note wn">⚠ ' + esc(rvdErr) + '</p>';
   if (SEL && !S1.length) h += '<p class="note">🏪 ' + esc(SEL) + ' 这个月没有评价单（或店名对不上），下面是全部店。</p>';
-  h += '<div class="grid g3"><div class="card kpi"><span class="plat">评价单（组数）</span><br><b>' + fmt(nO) + '</b> 组</div>' +
+  h += '<div class="grid"><div class="card kpi"><span class="plat">评价单（组数）</span><br><b>' + fmt(nO) + '</b> 组</div>' +
+    '<div class="card kpi"><span class="plat">人数</span><br><b>' + (SO.length ? fmt(nP) : '—') + '</b> ' + (SO.length ? '人' + (SP.length ? '<small>（人数不全）</small>' : '') : '<small>准备中</small>') + '</div>' +
     '<div class="card kpi"><span class="plat">评价优惠合计</span><br><b>' + fmt(nD) + '</b> 円</div>' +
     '<div class="card kpi"><span class="plat">平均每组消费</span><br><b>' + (oN ? fmt(Math.round(oT / oN)) : '—') + '</b> ' + (oN ? '円' : '<small>准备中</small>') + '</div></div>';
+  if (SP.length) h += '<p class="note">⚠ 人数不全：' + SP.map(r => esc(r.s)).join('・') + '（Airレジ 收银里没有人数，这几家的人数偏少），合计人数是下限。</p>';
   if (!SEL || !S1.length) {
     h += '<div class="card"><b>全部店合计：点得最多的菜</b>' + tbl(A.slice(0, rvdAllN), true) +
       (A.length > rvdAllN ? '<p class="note"><a class="lnk" onclick="rvdAllN+=50;render()">再看 50 道（共 ' + A.length + ' 道）</a></p>' : '') + '</div>';
   }
   h += '<div class="sec"><h2>🏪 各店<small>点店名展开这家店评价单里的全部菜和每张单</small></h2>' + S.map(r => {
-    const op = rvdOpen.has(r.s) || S.length === 1, O = Array.isArray(r.o) ? r.o : null, avg = O && O.length ? Math.round(O.reduce((t, x) => t + (+x[3] || 0), 0) / O.length) : 0;
-    return '<div class="card"><div onclick="rvdTog(\'' + rvdSq(r.s) + '\')" style="cursor:pointer;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap"><b>' + esc(r.s) + '</b><span class="tyc">评价单 ' + fmt(r.n) + ' 组・优惠 ' + fmt(r.disc) + ' 円' + (avg ? '・平均每组 ' + fmt(avg) + ' 円' : '') + '</span><span style="margin-left:auto">' + (op ? '▲' : '▼') + '</span></div>' +
+    const op = rvdOpen.has(r.s) || S.length === 1, O = Array.isArray(r.o) ? r.o : null, avg = O && O.length ? Math.round(O.reduce((t, x) => t + (+x[3] || 0), 0) / O.length) : 0, pp = rvdPpl(r);
+    return '<div class="card"><div onclick="rvdTog(\'' + rvdSq(r.s) + '\')" style="cursor:pointer;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap"><b>' + esc(r.s) + '</b><span class="tyc">评价单 ' + fmt(r.n) + ' 组' + (O ? '・' + fmt(pp) + ' 人' + (rvdPartial(r) ? '<b style="color:#c60">（人数不全）</b>' : '') : '') + '・优惠 ' + fmt(r.disc) + ' 円' + (avg ? '・平均每组 ' + fmt(avg) + ' 円' : '') + '</span><span style="margin-left:auto">' + (op ? '▲' : '▼') + '</span></div>' +
       (op ? tbl(r.d.slice(0, 150), false) + rvdOrders(r) : '<div class="tyc" style="margin-top:4px">前 3：' + r.d.slice(0, 3).map(x => esc(x[0]) + ' ' + fmt(x[1]) + ' 份').join('・') + '</div>') + '</div>';
   }).join('') + '</div>';
   h += '<p class="note">📌 怎么看：评价单＝用了评价优惠（レビュアー割引・口コミ・食べログレビュー等，和取消日报「评价优惠」同一个判断）的单，一张单＝一组客人。份数＝这些单里点的数量；金额・消费＝菜单价×份数（还没扣优惠），实付＝消费－评价优惠。お通し・0 円的饮料人数行也照收银原样列出。每天 12 点取消日报做完后更新，到前一天为止。来源：' + esc(m.src || '收银资料') + '。</p></div>';
