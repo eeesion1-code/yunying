@@ -699,7 +699,7 @@ function xqGoTab(note, url) {
 function renderXq() {
   let h = `<div class="xq"><div class="card"><input id="xqw" placeholder="你的名字・店名（例：上野 王）" value="${esc(LS.get('xqWho', ''))}" maxlength="12" onchange="meSave(this.value);fdRe()">${fdBox()}</div><div id="fdb">${fdHtml()}</div><div id="fdrest">`;
   if (fdQ.trim()) return h + '</div></div>';   // 正在搜：下面先不画
-  h += renderChat() + myRqCard()
+  h += (chatLists().top ? renderChat() + myRqCard() : myRqCard() + renderChat())   // 没有对话的人：自己提的需求排第一（12/17 股东）
     + `<div class="card"><div class="ct">💡 想改什么、想加什么，直接写</div><div class="note">例：「评价页想按店长分开看」「预约异常想早上 9 点推送」。<br>`
     + `提了以后：<b>Claude 一般 30 分钟内做好</b>，先放<b>测试版</b> → <b>你们先看</b>，还要改就写意见、满意就按「交股东」 → <b>股东按「上线」</b> → 大家手机自动更新。写不清楚的，Claude 会在下面问你。</div>`
     + `<textarea id="xqv" placeholder="写在这里（最多 1000 字）：哪一页、想改成什么样" maxlength="1000"></textarea>`
