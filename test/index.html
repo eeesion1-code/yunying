@@ -592,9 +592,18 @@ function fdGo(v) {   // 搜的时候只重画结果，输入框不动（中文�
   if (was && !now) { render(); fdPut(fdKeep); fdKeep = null; const e = $('fdq'); if (e) e.focus(); return; }
   if ($('fdb')) $('fdb').innerHTML = fdHtml();
 }
+let meEdit = false;
+const meKnown = () => !!LS.get('xqWho', '');
+const hasMe = () => !!meNames().length || (XQ ? XQ.rows || [] : []).some(isMine);   // 写过名字，或这个登录编号提过
+function meHead() {   // 12/17 股东「他们登录的都是有号码的，你显示到最上面」：最上面是登录编号，按编号认人；名字存过就收起来，要改才点开
+  const w = LS.get('xqWho', ''), M = (XQ ? XQ.rows || [] : []).filter(isMine), c = M.filter(isChat).length;
+  return `<div style="font-size:17px;font-weight:700">👤 登录编号 ${DV6}${w ? '・' + esc(w) : ''}${meKnown() ? ` <a onclick="meEdit=!meEdit;fdRe()" style="color:var(--brand);cursor:pointer;font-size:14px;font-weight:400;display:inline-block;padding:6px">${meEdit ? '收起' : '改名字'}</a>` : ''}</div>`
+    + `<div class="note">${!XQ ? '' : M.length ? `你提过的 <b>${M.length} 条</b>（对话 ${c}・需求 ${M.length - c}）排在下面最前面。` : '这个编号还没提过。提了以后，会自动排在最前面。'}</div>`;
+}
+const meHide = () => meKnown() && !meEdit ? ' style="display:none"' : '';
 function fdBox() {
   return `<input id="fdq" type="search" placeholder="🔍 搜名字・编号・内容" value="${esc(fdQ)}" maxlength="40" oninput="fdGo(this.value)">`
-    + `<div class="note">写好名字，<b>自己的对话和需求就在最上面</b>。这台手机编号 <b>${DV6}</b>（从这台手机发的会自动记住）。</div>`;
+    + '';
 }
 const fdLnk = (js, t) => `<div class="note"><a onclick="${js}" style="color:var(--brand);cursor:pointer;display:inline-block;padding:6px 0">${t}</a></div>`;
 function myRqCard() {   // 🙋 我提的需求：要自己看・回的在前，已上线的收起来
@@ -608,14 +617,14 @@ function myRqCard() {   // 🙋 我提的需求：要自己看・回的在前，
 }
 function chatLists() {   // 对话分成：我的（展开）・我以前的・别人的（收起；还没写名字认不出时照旧展开）
   const C = XQ ? (XQ.rows || []).filter(isChat) : [], me = C.filter(isMine), ot = C.filter(r => me.indexOf(r) < 0);
-  const on = me.filter(r => !rqDone(r)), old = me.filter(rqDone), oOn = ot.filter(r => !rqDone(r)), oOld = ot.filter(rqDone), shut = otChat == null ? !!meNames().length : !otChat;
+  const on = me.filter(r => !rqDone(r)), old = me.filter(rqDone), oOn = ot.filter(r => !rqDone(r)), oOld = ot.filter(rqDone), shut = otChat == null ? hasMe() : !otChat;
   // 最近 2 个展开，还有的收起来，免得又要往下拉很久
   return { top: (meChat ? on : on.slice(0, 2)).map(chatHtml).join('') + (on.length > 2 ? fdLnk('meChat=!meChat;fdRe()', meChat ? '收起' : '看我另外 ' + (on.length - 2) + ' 个对话') : ''),
     bot: (old.length ? fdLnk('chatOld=!chatOld;fdRe()', (chatOld ? '收起' : '看') + '我以前的对话（' + old.length + '）') + (chatOld ? old.map(chatHtml).join('') : '') : '')
       + (ot.length ? fdLnk('otChat=' + shut + ';fdRe()', (shut ? '看' : '收起') + '别人的对话（' + ot.length + '）') + (shut ? '' : oOn.concat(oOld.slice(0, 10)).map(chatHtml).join('')) : '') };
 }
 function otherRq(rows) {   // 别人的需求：有自己的名字就先收起来
-  const O = rows.filter(r => !isMine(r)), shut = otRq == null ? !!meNames().length : !otRq;
+  const O = rows.filter(r => !isMine(r)), shut = otRq == null ? hasMe() : !otRq;
   return `<div class="card"><div class="ct">${O.length < rows.length ? '别人的需求' : '全部需求'}（${O.length} 条）</div>` + (O.length ? (shut ? '' : O.map(rqRow).join('')) + fdLnk('otRq=' + shut + ';fdRe()', shut ? '看别人的需求' : '收起') : '<div class="note">没有。</div>') + '</div>';
 }
 function rqRow(r) {
@@ -697,7 +706,7 @@ function xqGoTab(note, url) {
   return t ? `<a class="xbtn sub" style="margin-top:6px" href="${esc(String(url).split('#')[0] + '#' + t[0])}" target="_blank">👉 直接打开测试版「${esc(t[1])}」</a>` : '';
 }
 function renderXq() {
-  let h = `<div class="xq"><div class="card"><input id="xqw" placeholder="你的名字・店名（例：上野 王）" value="${esc(LS.get('xqWho', ''))}" maxlength="12" onchange="meSave(this.value);fdRe()">${fdBox()}</div><div id="fdb">${fdHtml()}</div><div id="fdrest">`;
+  let h = `<div class="xq"><div class="card">${meHead()}<div${meHide()}><input id="xqw" placeholder="你的名字・店名（例：上野 王）" value="${esc(LS.get('xqWho', ''))}" maxlength="12" onchange="meSave(this.value);meEdit=false;fdRe()"></div>${fdBox()}</div><div id="fdb">${fdHtml()}</div><div id="fdrest">`;
   if (fdQ.trim()) return h + '</div></div>';   // 正在搜：下面先不画
   h += (chatLists().top ? renderChat() + myRqCard() : myRqCard() + renderChat())   // 没有对话的人：自己提的需求排第一（12/17 股东）
     + `<div class="card"><div class="ct">💡 想改什么、想加什么，直接写</div><div class="note">例：「评价页想按店长分开看」「预约异常想早上 9 点推送」。<br>`
