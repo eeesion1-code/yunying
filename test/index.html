@@ -1184,7 +1184,7 @@ function jiuSet(k, v) { if (k === 'm') { jiuMode = v; LS.set('jiuMode', v); } el
 function renderJiu() {
   const R = (JIU && JIU.rows) || [], m = R.find(r => r.k === 'jium') || {}, S = R.filter(r => r.k === 'jiu').sort((a, b) => (a.rank || 0) - (b.rank || 0)), D = R.filter(r => r.k === 'jiud').sort((a, b) => a.day.localeCompare(b.day));
   if (!S.length) return '<div class="sec"><p class="note">' + esc(jiuErr || (jiuBusy ? '读取中…' : '还没有指定酒销量数据')) + '</p></div>';
-  const IT = (m.items || []).map(x => x.n), sn = n => /の魔法$/.test(n) ? esc(n.replace(/の魔法$/, '')) + '<br><small>の魔法</small>' : esc(n.replace('ワンカップミニ大吟醸', 'ワンカップ').replace('ホワイトティースパークリング', 'ホワイトティー')), md = s => String(s || '').slice(5).replace('-', '/');
+  const IT = (m.items || []).map(x => x.n), sn = n => /の魔法$/.test(n) ? esc(n.replace(/の魔法$/, '')) + '<br><small>の魔法</small>' : /サワー$/.test(n) ? esc(n.replace(/サワー$/, '').replace('グレープフルーツ', 'グレフル')) + '<br><small>サワー</small>' : esc(n.replace('ワンカップミニ大吟醸', 'ワンカップ').replace('ホワイトティースパークリング', 'ホワイトティー')), md = s => String(s || '').slice(5).replace('-', '/');
   const tot = n => S.reduce((t, r) => t + ((r.c || {})[n] || 0), 0), totD = n => S.reduce((t, r) => t + ((r.d || {})[n] || 0), 0);
   const SOLD = IT.filter(n => tot(n) > 0), NONE = IT.filter(n => !tot(n));
   const TC = S.reduce((t, r) => t + r.tc, 0), TD = S.reduce((t, r) => t + r.td, 0);
