@@ -1595,7 +1595,7 @@ function hcCard() {
   h += '</table></div>';
   const ask = R['待确认'] || [];
   if (ask.length && !SEL) h += '<div class="card" style="border-left:4px solid var(--warn);margin-top:8px"><b>🤔 待确认 ' + ask.length + ' 处</b>' + ask.map(t => '<div class="tyc">' + esc(t) + '</div>').join('') + '</div>';
-  h += '<p class="note">来源：KA 云端「各店评价业绩成本指标」' + esc(m.replace('-', '.').slice(2)) + ' 月的 ' + (R['平台'] || []).map(p => AB[p] || p).join('・') + ' 页（' + esc(R['来源'] || '') + '，' + esc(String(R['读取'] || '').slice(5)) + ' 汇总，每天 12 点跟着评价页更新）。' +
+  h += '<p class="note">来源：KA 云端「各店评价业绩成本指标」' + esc(m.replace('-', '.').slice(2)) + ' 月的 ' + (R['平台'] || []).map(p => esc(AB[p] || p)).join('・') + ' 页（' + esc(R['来源'] || '') + '，' + esc(String(R['读取'] || '').slice(5)) + ' 汇总，每天 12 点跟着评价页更新）。' +
     '好评＝每天「引导」＋「带照片评价」（和表上好评累计同算法）；差评＝「差评」格；「和店内无关的差评」不计入差评合计，最后一列单列。两个品牌页的店加在一起；— ＝那个平台的页上没有这家店。这是店里登记的数，和平台页面上实际读到的条数（上面）不一定一样。' +
     ((R['核对'] || []).length ? '<br>核对：' + R['核对'].map(esc).join('<br>') : '') + '</p></div>';
   return h;
