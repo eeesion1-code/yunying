@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <base href="../">
-<meta name="test-base" content="4592ed7b43f2">
+<meta name="test-base" content="e7555c862d6f">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>运营部</title>
@@ -311,7 +311,7 @@ function navBack() { if (NAVS.length) history.back(); else { const f = navTop();
   addEventListener('touchcancel', () => { on = false; hide(); }, { passive: true });
 })();
 
-const APPV = 'yunying-v85';   // 独立 APP 的版本号：和 sw.js 的 V 一起改（checkUpdate 用）
+const APPV = 'yunying-v86';   // 独立 APP 的版本号：和 sw.js 的 V 一起改（checkUpdate 用）
 const IN_KZ = /\/kongzhuo\//.test(location.pathname);
 const PVST = IN_KZ && (localStorage.getItem('asRole') === 'staff' || localStorage.getItem('asStaff') === '1');   // 11/19 老板在空桌一览点「👀 运营部画面／店长画面」→ 按店长权限看
 function exitPreview() { ['asRole', 'asStaff', 'last', 'acrq'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} }); location.href = './'; }
@@ -2687,25 +2687,54 @@ function renderHy() {
 }
 function tgHy(k) { hyOpen.has(k) ? hyOpen.delete(k) : hyOpen.add(k); render(); }
 // 12/12 Y30「卫生后面加一项夜间服务」：人事部「夜间服务检查表」（电脑 夜间服务解析.py → 人事评价 ys 行），版式照卫生
+// 12/25 股东「并且有区间选择的功能」：各店最近一次（原来的）／最近7天／最近30天／按月／自选日期。选了日子＝每家店看那段时间里最后一次检查。日子工具用回转率的 hzAdd／hzMAdd／hzMEnd。
+let ysP = 'all', ysM = '', ysA = '', ysB = '';
+const ysNow = () => new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);   // 日本今天
+const ysFrom = () => hrParse().ys.map(c => c['日期']).filter(Boolean).sort()[0] || ysNow();
+function ysSet(k, v) {
+  const f = ysFrom(), z = ysNow();
+  if (k === 'P') { ysP = v; if (v === 'm') ysM = z.slice(0, 7); if (v === 'r') { ysA = hzAdd(z, -13) < f ? f : hzAdd(z, -13); ysB = z; } }
+  else if (k === 'M') ysM = v;
+  else { v = v < f ? f : v > z ? z : v; if (k === 'A') ysA = v; else ysB = v; }
+  render();
+}
+function ysPeriod() {   // null＝各店最近一次
+  const f = ysFrom(), z = ysNow(); let a, b = z;
+  if (ysP === '7') a = hzAdd(z, -6); else if (ysP === '30') a = hzAdd(z, -29);
+  else if (ysP === 'm') { a = ysM + '-01'; b = hzMEnd(ysM); }
+  else if (ysP === 'r') { a = ysA; b = ysB; if (a > b) [a, b] = [b, a]; }
+  else return null;
+  return { a: a < f ? f : a, b: b > z ? z : b };
+}
+function ysBar(P) {
+  const f = ysFrom(), z = ysNow(), inp = (k, v) => `<input type="date" value="${v}" min="${f}" max="${z}" onchange="if(this.value)ysSet('${k}',this.value)">`, bt = (v, t, off) => `<button onclick="ysSet('M','${v}')"${off ? ' disabled' : ''}>${t}</button>`;
+  let h = '<div class="seg hzs">' + [['all', '各店最近一次'], ['7', '最近7天'], ['30', '最近30天'], ['m', '按月'], ['r', '自选日期']].map(([k, n]) => `<button class="${ysP === k ? 'on' : ''}" onclick="ysSet('P','${k}')">${n}</button>`).join('') + '</div>';
+  if (ysP === 'm') { const L = []; for (let x = z.slice(0, 7); x >= f.slice(0, 7); x = hzMAdd(x, -1)) L.push(x); h += '<div class="hzp">' + bt(hzMAdd(ysM, -1), '‹', ysM <= f.slice(0, 7)) + `<select onchange="ysSet('M',this.value)">${L.map(x => `<option value="${x}"${x === ysM ? ' selected' : ''}>${x.slice(0, 4)}年${+x.slice(5)}月</option>`).join('')}</select>` + bt(hzMAdd(ysM, 1), '›', ysM >= z.slice(0, 7)) + '</div>'; }
+  if (ysP === 'r') h += '<div class="hzp">' + inp('A', P.a) + ' 〜 ' + inp('B', P.b) + '</div>';
+  return h;
+}
 function renderYs() {
   if (!HR) return hrErr ? '<div class="err">' + esc(hrErr) + '</div>' : '<div class="empty">读取中…</div>';
   const all = hrParse().ys.filter(c => c['日期']);
   if (!all.length) return '<div class="empty">还没有夜间服务检查数据</div>';
   const by = {}; all.forEach(c => (by[c['店']] = by[c['店']] || []).push(c));
   Object.values(by).forEach(l => l.sort((a, b) => a['日期'].localeCompare(b['日期'])));
-  const latest = Object.values(by).map(l => l[l.length - 1]).sort((a, b) => a['合计'] - b['合计']);
+  const P = ysPeriod(), inP = c => !P || (c['日期'] >= P.a && c['日期'] <= P.b), md = d => d.slice(5).replace('-', '/');
+  const latest = Object.values(by).map(l => l.filter(inP).pop()).filter(Boolean).sort((a, b) => a['合计'] - b['合计']);
+  const bar = '<div class="sec">' + ysBar(P), miss = Object.keys(by).filter(k => !by[k].some(inP)), nChk = all.filter(inP).length;
+  if (!latest.length) return bar + '<p class="note">' + md(P.a) + '〜' + md(P.b) + ' 没有检查。</p></div>';
   const avg = Math.round(latest.reduce((s, c) => s + c['合计'], 0) / latest.length);
   const sev = latest.filter(c => (c['严重'] || []).length), low = latest.filter(c => c['合计'] < 180);
-  const md = d => d.slice(5).replace('-', '/');
-  let h = '<div class="sec"><div class="grid g3"><div class="card kpi"><small>各店最近一次 平均</small><b>' + avg + '</b><span class="u">／200</span><div class="d">' + latest.length + ' 家・前厅＋后厨各 100</div></div>' +
+  let h = bar + '<div class="grid g3"><div class="card kpi"><small>' + (P ? md(P.a) + '〜' + md(P.b) + ' 平均' : '各店最近一次 平均') + '</small><b>' + avg + '</b><span class="u">／200</span><div class="d">' + latest.length + ' 家' + (P ? '・查了 ' + nChk + ' 次' : '') + '・前厅＋后厨各 100</div></div>' +
     '<div class="card kpi"><small>有严重扣分（15 分以上）</small><b class="' + (sev.length ? 'dn' : '') + '">' + sev.length + '</b><span class="u">家</span><div class="d">' + (sev.map(c => esc(c['店'])).join('、') || '没有') + '</div></div>' +
     '<div class="card kpi"><small>没过 180 分</small><b class="' + (low.length ? 'dn' : '') + '">' + low.length + '</b><span class="u">家</span><div class="d">要复查</div></div></div>' +
+    (P && miss.length ? '<p class="note">这段时间没查的店（' + miss.length + ' 家）：' + miss.map(esc).join('、') + '</p>' : '') +
     '<p class="note">人事部「夜间服务检查表」，每天 6 点・11 点导出、12 点更新。合计按扣分重算（表上公式有错时以这里为准）。</p></div>';
   h += '<div class="sec"><h2>各店（分数低的在上）<small>点店看扣分和说明</small></h2><div class="card rows">' + latest.map(c => {
-    const l = by[c['店']], p = l.length > 1 ? l[l.length - 2] : null, open = ysOpen.has(c['店']);
+    const l = by[c['店']], p = l[l.indexOf(c) - 1] || null, nIn = P ? l.filter(inP).length : 0, open = ysOpen.has(c['店']);
     const d = p ? c['合计'] - p['合计'] : null;
     const col = c['合计'] >= 185 ? 'var(--good)' : c['合计'] >= 170 ? 'var(--warn)' : 'var(--bad)';
-    let x = '<div class="r' + (open ? ' open' : '') + '" onclick="tgYs(' + jq(c['店']) + ')"><div class="nm">' + esc(c['店']) + '<small>' + md(c['日期']) + ' 检查</small></div>' +
+    let x = '<div class="r' + (open ? ' open' : '') + '" onclick="tgYs(' + jq(c['店']) + ')"><div class="nm">' + esc(c['店']) + '<small>' + md(c['日期']) + ' 检查' + (nIn > 1 ? '（这段查了 ' + nIn + ' 次，显示最后一次）' : '') + '</small></div>' +
       '<div class="big" style="color:' + col + '">' + c['合计'] + '</div><div class="meta"><span>前厅 <b>' + c['前厅'] + '</b></span><span>后厨 <b>' + c['后厨'] + '</b></span><span>扣分 ' + c['扣分项'] + ' 项</span>' +
       (d != null ? '<span>比上次（' + md(p['日期']) + ' ' + p['合计'] + '）<b class="' + (d >= 0 ? 'up' : 'dn') + '">' + (d >= 0 ? '▲' : '▼') + Math.abs(d) + '</b></span>' : '') +
       ((c['严重'] || []).length ? '<span class="dn">严重：' + c['严重'].map(i => esc(i['类'] || i['项'])).join('、') + '</span>' : '') + '</div>';

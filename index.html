@@ -308,7 +308,7 @@ function navBack() { if (NAVS.length) history.back(); else { const f = navTop();
   addEventListener('touchcancel', () => { on = false; hide(); }, { passive: true });
 })();
 
-const APPV = 'yunying-v85';   // 独立 APP 的版本号：和 sw.js 的 V 一起改（checkUpdate 用）
+const APPV = 'yunying-v86';   // 独立 APP 的版本号：和 sw.js 的 V 一起改（checkUpdate 用）
 const IN_KZ = /\/kongzhuo\//.test(location.pathname);
 const PVST = IN_KZ && (localStorage.getItem('asRole') === 'staff' || localStorage.getItem('asStaff') === '1');   // 11/19 老板在空桌一览点「👀 运营部画面／店长画面」→ 按店长权限看
 function exitPreview() { ['asRole', 'asStaff', 'last', 'acrq'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} }); location.href = './'; }
@@ -316,7 +316,7 @@ const TEST = /\/test(-hr)?\//.test(location.pathname);   // 11/20 人事部测�
 // 11/20 人事部密码（后台 what=hr 回 role:'hr'）：只显示 👔 人事・🧹 卫生・🛂 签证名簿 和提需求（app=hr），不读评价（pj）・预约异常（ycd）
 let HRONLY = LS_get0('pjRole') === 'hr';
 function LS_get0(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
-const HR_TABS = ['hr', 'hy', 'xq'];   // 11/19 测试版（yunying/test/）：Claude 按需求改好先放这里，老板确认后才换成正式版   // 在 空桌一览 里面（pj.html）还是独立 APP
+const HR_TABS = ['hr', 'hy', 'ys', 'xq'];   // 11/19 测试版（yunying/test/）：Claude 按需求改好先放这里，老板确认后才换成正式版   // 在 空桌一览 里面（pj.html）还是独立 APP
 const API = 'https://script.google.com/macros/s/AKfycbxDX1OB8iAKYYpfBlncpfov66qsDdWfq6wjs2xNGydXDbkkUPf7NsOwwmd_PG2Dbpe0/exec';
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } },
@@ -347,9 +347,9 @@ const pct = x => x == null ? '' : (x >= 0 ? '▲' : '▼') + Math.abs(x * 100).t
 const today = new Date(); const TD = today.toISOString().slice(0, 10);
 
 let PJ = null, HR = null, pjErr = '', hrErr = '', owner = false;
-const tabFromUrl = (location.hash.match(/^#(pj|hr|hy|sy|ty|yc|qr|rk|cl|xq|rvd|hz|jiu)$/) || [])[1];   // 网址带 #hr 直接开人事评价、#hy 卫生、#pj 评价
+const tabFromUrl = (location.hash.match(/^#(pj|hr|hy|ys|sy|ty|yc|qr|rk|cl|xq|rvd|hz|jiu)$/) || [])[1];   // 网址带 #hr 直接开人事评价、#hy 卫生、#pj 评价
 let syMonth = LS.get('syMonth', 'year'), syQ = '', sySort = LS.get('sySort', 'store'), syOpen = new Set();
-let tab = tabFromUrl || LS.get('pjTab', 'pj'), stSort = LS.get('pjSort', 'g'), rvPlat = '', openSt = new Set(), hrMonth = '', hrOpen = new Set(), hyOpen = new Set();
+let tab = tabFromUrl || LS.get('pjTab', 'pj'), stSort = LS.get('pjSort', 'g'), rvPlat = '', openSt = new Set(), hrMonth = '', hrOpen = new Set(), hyOpen = new Set(), ysOpen = new Set();
 
 // ---------- 读数据 ----------
 async function api(what) {
@@ -418,14 +418,14 @@ function render() {
   SGK = []; NQK = []; SGC = [];   // 签名栏・待确认的编号表，每次重画重来
   if (BLOCKED) return;
   const ycN = ycBad().length;   // 11/16 预约异常：有订不了的页面就在按钮上显示几处
-  const tabs = HRONLY ? [['hr', '👔 人事'], ['hy', '🧹 卫生'], ['vz', '🛂 签证名簿']] : [['sv', '💴 集团营业额'], ...(owner ? [['hz', '🔄 回转率']] : []), ...(owner ? [['jiu', '🍸 新酒销量']] : []), ['kc', '📦 库存'], ['pj', '⭐ 评价'], ['qr', '📲 谷歌扫码'], ['ty', '📅 预约'], ['rk', '🔁 回头客'], ['rvd', '🎫 评价单菜品'], ['cl', '📝 处理记录'], ['yc', '🚨 预约异常' + (ycN ? ' <b style="color:#fff;background:var(--bad);border-radius:9px;padding:0 6px;font-size:12px">' + ycN + '</b>' : '')], ...(owner ? [['hr', '👔 人事'], ['sy', '👤 社员'], ['hy', '🧹 卫生']] : [])];
+  const tabs = HRONLY ? [['hr', '👔 人事'], ['hy', '🧹 卫生'], ['ys', '🌙 夜间服务'], ['vz', '🛂 签证名簿']] : [['sv', '💴 集团营业额'], ...(owner ? [['hz', '🔄 回转率']] : []), ...(owner ? [['jiu', '🍸 新酒销量']] : []), ['kc', '📦 库存'], ['pj', '⭐ 评价'], ['qr', '📲 谷歌扫码'], ['ty', '📅 预约'], ['rk', '🔁 回头客'], ['rvd', '🎫 评价单菜品'], ['cl', '📝 处理记录'], ['yc', '🚨 预约异常' + (ycN ? ' <b style="color:#fff;background:var(--bad);border-radius:9px;padding:0 6px;font-size:12px">' + ycN + '</b>' : '')], ...(owner ? [['hr', '👔 人事'], ['sy', '👤 社员'], ['hy', '🧹 卫生'], ['ys', '🌙 夜间服务']] : [])];
   { const xb = $('xqb'); if (xb) xb.className = 'xqb' + (tab === 'xq' ? ' on' : ''); }
   { const h1 = document.querySelector('header h1'); if (h1 && h1.textContent !== (HRONLY ? '人事部' : '运营部')) h1.textContent = HRONLY ? '人事部' : '运营部'; }   // 11/20 人事部密码
   $('tabs').innerHTML = tabs.map(([k, n]) => '<button class="' + (tab === k ? 'on' : '') + '" onclick="setTab(' + jq(k) + ')">' + n + '</button>').join('');
   const at = tab === 'xq' ? (XQ && XQ.now) : tab === 'rk' ? (RK && RK.at) : tab === 'rvd' ? (RVD && RVD.at) : tab === 'hz' ? (HZ && HZ.at) : tab === 'jiu' ? (JIU && JIU.at) : tab === 'qr' ? (QRD && QRD.updated) : tab === 'pj' || tab === 'ty' || tab === 'yc' ? (PJ && PJ.at) : (HR && HR.at);
-  $('at').textContent = (at ? at.slice(5).replace('-', '/') + ' 更新' : '') + (tab === 'rk' ? (rkBusy ? '・读取最新中…' : '') : tab === 'qr' ? (qrBusy ? '・读取最新中…' : '') : LOADING ? '・读取最新中…' : (pjErr && tab !== 'hr' && tab !== 'sy' && tab !== 'hy') ? '・⚠ 没读到最新（显示的是上次的）' : '');
-  { const sb = tab !== 'hr' && tab !== 'sy' && tab !== 'hy' && tab !== 'xq' && tab !== 'hz' && tab !== 'sv' && tab !== 'kc' && tab !== 'jiu' ? selBar() : '', sh = $('selh'); if (sh && sh.innerHTML !== sb && !(document.activeElement && sh.contains(document.activeElement))) sh.innerHTML = sb; }   // v55：店铺选择放进顶上固定栏，往下滑也一直在
-  patchMain((tab === 'hr' ? renderHr() : tab === 'sy' ? renderSy() : tab === 'hy' ? renderHy() : tab === 'ty' ? renderTy() : tab === 'yc' ? renderYc() : tab === 'qr' ? renderQr() : tab === 'rk' ? renderRk() : tab === 'rvd' ? renderRvd() : tab === 'hz' ? renderHz() : tab === 'jiu' ? renderJiu() : tab === 'cl' ? renderCl() : tab === 'xq' ? renderXq() : tab === 'sv' ? renderSv() : tab === 'kc' ? renderKcF() : renderPj()) +
+  $('at').textContent = (at ? at.slice(5).replace('-', '/') + ' 更新' : '') + (tab === 'rk' ? (rkBusy ? '・读取最新中…' : '') : tab === 'qr' ? (qrBusy ? '・读取最新中…' : '') : LOADING ? '・读取最新中…' : (pjErr && tab !== 'hr' && tab !== 'sy' && tab !== 'hy' && tab !== 'ys') ? '・⚠ 没读到最新（显示的是上次的）' : '');
+  { const sb = tab !== 'hr' && tab !== 'sy' && tab !== 'hy' && tab !== 'ys' && tab !== 'xq' && tab !== 'hz' && tab !== 'sv' && tab !== 'kc' && tab !== 'jiu' ? selBar() : '', sh = $('selh'); if (sh && sh.innerHTML !== sb && !(document.activeElement && sh.contains(document.activeElement))) sh.innerHTML = sb; }   // v55：店铺选择放进顶上固定栏，往下滑也一直在
+  patchMain((tab === 'hr' ? renderHr() : tab === 'sy' ? renderSy() : tab === 'hy' ? renderHy() : tab === 'ys' ? renderYs() : tab === 'ty' ? renderTy() : tab === 'yc' ? renderYc() : tab === 'qr' ? renderQr() : tab === 'rk' ? renderRk() : tab === 'rvd' ? renderRvd() : tab === 'hz' ? renderHz() : tab === 'jiu' ? renderJiu() : tab === 'cl' ? renderCl() : tab === 'xq' ? renderXq() : tab === 'sv' ? renderSv() : tab === 'kc' ? renderKcF() : renderPj()) +
     '<div class="foot"><a onclick="changeKey()">🔑 换密码（股东 / 店长 / 人事部）</a>' + (IN_KZ ? '' : '　版本 ' + APPV.replace('yunying-v', '')) + '</div>');
   svShow(); kcShow();
 }
@@ -1372,13 +1372,14 @@ function tgSt(k, ev) { if (ev && ev.target.closest('a')) return; openSt.has(k) ?
 
 // ================= 👔 人事评价 =================
 function hrParse() {
-  const o = { hm: {}, hs: {}, he: {}, hy: [], ht: {}, dk: {} };
+  const o = { hm: {}, hs: {}, he: {}, hy: [], ys: [], ht: {}, dk: {} };
   for (const r of (HR && HR.rows) || []) {
     if (r.k === 'dk') o.dk[r['日']] = r;   // 11/17 指纹打卡日报（每天 6:00 查前一天）
     else if (r.k === 'hm') o.hm[r['月']] = r;
     else if (r.k === 'hs') (o.hs[r['月']] = o.hs[r['月']] || []).push(r);
     else if (r.k === 'he') (o.he[r['月']] = o.he[r['月']] || {})[r['店']] = r['人'];
     else if (r.k === 'hy') o.hy.push(r);
+    else if (r.k === 'ys') o.ys.push(r);   // 12/12 Y30 夜间服务检查
     else if (r.k === 'ht') (o.ht[r['月']] = o.ht[r['月']] || []).push(r);
   }
   return o;
@@ -1576,7 +1577,7 @@ function renderSy() {
       const bCells = r['各月'].map(m => '<span class="mcell">' + +m[0].slice(5) + '月<b style="color:' + scCol(m[1]) + '">' + (m[1] == null ? '—' : m[1]) + '</b></span>').join('');
       x += '<div class="card' + (open ? ' open' : '') + '" style="margin:0 0 6px;cursor:pointer" onclick="tgSy(' + jq(key) + ')"><div style="display:flex;align-items:center;gap:8px">' +
         (sySort === 'score' ? '<span style="color:var(--sub);width:22px">' + (i + 1) + '</span>' : '') +
-        '<div style="flex:1;min-width:0"><b style="font-size:16px">' + esc(r['名']) + '</b> ' + (/^(①|②)$/.test(role || '') ? '<span style="font-size:11px;font-weight:700;color:var(--brand);border:1px solid var(--brand);border-radius:6px;padding:0 5px;margin-right:4px">' + esc(role) + '</span>' : '') + '<small style="color:var(--sub)">' + esc(r['店历'].join('→')) + '</small><div style="margin-top:4px">' +
+        '<div style="flex:1;min-width:0"><b style="font-size:16px">' + esc(r['名']) + '</b> ' + (/^(①|②)$/.test(role || '') ? '<span style="font-size:11px;font-weight:700;color:var(--brand);border:1px solid var(--brand);border-radius:6px;padding:0 5px;margin-right:4px">' + esc(role) + '</span>' : '') + '<small style="color:var(--sub)">' + esc(r['店历'].join('→')) + '</small>' + (sySort === 'score' ? ysTag(r['店']) : '') + '<div style="margin-top:4px">' +
         (Z ? zCells : '<small style="color:var(--sub)">没有年涨分数・奖金表评分：</small>' + bCells) + '</div></div>' +
         '<div style="text-align:right"><div style="font-size:24px;font-weight:800;color:' + scCol(zAvg(r)) + '">' + (zAvg(r) ?? '—') + '</div><div style="font-size:11px;color:var(--sub)">' + (Z ? '年涨综合平均・' + Z['月数'] + ' 个月' : '没有年涨分数') + '</div></div></div>';
       if (open) {
@@ -1590,7 +1591,7 @@ function renderSy() {
           '<div style="font-size:12px;font-weight:700;margin:4px 0 2px">每月评分</div><div>' + bCells + '</div></div>' +
           (Z ? '<p class="note" style="margin:6px 0 0">📈 年涨综合分数' + (/^(①|②)$/.test(role || '') ? '（' + esc(role) + '）' : '') + '：右上角 ' + Z['综合'] + '＝姓名下面每月年涨综合分数的平均（有分的 ' + Z['月数'] + ' 个月）・全员 ' + Z['人数'] + ' 人中第 ' + Z['排名'] + ' 名・近 3 个月 ' + Z['近3月'] + '・最高 ' + Z['最高'] + '・最低 ' + Z['最低'] +
             '。来源：公司「全店铺员工评分」（' + esc(Z['文件'] || '') + '）——表上每个月写的「分数」就是那个月的年涨综合分数，原样显示；①・②＝表上每家店第一个・第二个人那一栏（最近一个月）。一个月管两家店的，那个月取两家平均。7〜10 月和奖金表的评分逐个对过，一样。</p>' : '') +
-          hyBox(r['店']) + meBox(r['名']);   // v75：点名字也看卫生；v76：专属链接
+          hyBox(r['店']) + ysBox(r['店']) + meBox(r['名']);   // v75：点名字也看卫生；v76：专属链接
       }
       return x + '</div>';
     }).join('') + '</div>';
@@ -1617,10 +1618,10 @@ function renderSy() {
       const mk = 'm|' + syMonth + '|' + r['名'], mo = syOpen.has(mk);   // v75：月视图也能点名字，看这个月这家店的卫生
       return x + '<div class="card' + (mo ? ' open' : '') + '" style="margin:0 0 6px;cursor:pointer" onclick="tgSy(' + jq(mk) + ')"><div style="display:flex;align-items:center;gap:8px">' +
         (sySort === 'score' ? '<span style="color:var(--sub);width:22px">' + (sc(r) != null ? i + 1 : '') + '</span>' : '') +
-        '<div style="flex:1;min-width:0"><b style="font-size:16px">' + esc(r['名']) + '</b>' + (sySort === 'score' ? ' <small style="color:var(--sub)">' + esc(r['店']) + '</small>' : '') +
+        '<div style="flex:1;min-width:0"><b style="font-size:16px">' + esc(r['名']) + '</b>' + (sySort === 'score' ? ' <small style="color:var(--sub)">' + esc(r['店']) + '</small>' + ysTag(r['店'], syMonth) : '') +
         '<div style="font-size:12px;color:var(--sub)">' + (r['有分'] ? '百分比 ' + Math.round((r['百分比'] || 0) * 100) + '%・奖金 ' + fmt(r['奖金']) + ' 円' : esc(r['空因'] || '表上没填')) + (r['出勤天'] ? '・出勤 ' + r['出勤天'] + ' 天' : '') + '</div></div>' +
         '<div style="text-align:right"><div style="font-size:24px;font-weight:800;color:' + scCol(sc(r)) + '">' + (sc(r) ?? '—') + '</div>' + (fromZ(r) ? '<div style="font-size:10.5px;color:var(--sub)">年涨评分表</div>' : '') + '</div></div>' +
-        (mo ? hyBox(r['店'], syMonth) : '') + '</div>';
+        (mo ? hyBox(r['店'], syMonth) + ysBox(r['店'], syMonth) : '') + '</div>';
     }).join('') + '</div>';
   }
   h += '<div class="card" style="margin-top:12px"><b>奖金怎么算</b>（用 7〜10 月表上全部数字倒推验算，每一行都对得上）<table class="tbl" style="margin-top:6px">' +
@@ -2318,6 +2319,97 @@ function renderHy() {
   return h;
 }
 function tgHy(k) { hyOpen.has(k) ? hyOpen.delete(k) : hyOpen.add(k); render(); }
+
+// 12/12 Y30「卫生后面加一项夜间服务」：人事部「夜间服务检查表」（电脑 夜间服务解析.py → 人事评价 ys 行），版式照卫生
+// 12/25 股东「并且有区间选择的功能」：各店最近一次（原来的）／最近7天／最近30天／按月／自选日期。选了日子＝每家店看那段时间里最后一次检查。日子工具用回转率的 hzAdd／hzMAdd／hzMEnd。
+let ysP = 'all', ysM = '', ysA = '', ysB = '';
+const ysNow = () => new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);   // 日本今天
+const ysFrom = () => hrParse().ys.map(c => c['日期']).filter(Boolean).sort()[0] || ysNow();
+function ysSet(k, v) {
+  const f = ysFrom(), z = ysNow();
+  if (k === 'P') { ysP = v; if (v === 'm') ysM = z.slice(0, 7); if (v === 'r') { ysA = hzAdd(z, -13) < f ? f : hzAdd(z, -13); ysB = z; } }
+  else if (k === 'M') ysM = v;
+  else { v = v < f ? f : v > z ? z : v; if (k === 'A') ysA = v; else ysB = v; }
+  render();
+}
+function ysPeriod() {   // null＝各店最近一次
+  const f = ysFrom(), z = ysNow(); let a, b = z;
+  if (ysP === '7') a = hzAdd(z, -6); else if (ysP === '30') a = hzAdd(z, -29);
+  else if (ysP === 'm') { a = ysM + '-01'; b = hzMEnd(ysM); }
+  else if (ysP === 'r') { a = ysA; b = ysB; if (a > b) [a, b] = [b, a]; }
+  else return null;
+  return { a: a < f ? f : a, b: b > z ? z : b };
+}
+function ysBar(P) {
+  const f = ysFrom(), z = ysNow(), inp = (k, v) => `<input type="date" value="${v}" min="${f}" max="${z}" onchange="if(this.value)ysSet('${k}',this.value)">`, bt = (v, t, off) => `<button onclick="ysSet('M','${v}')"${off ? ' disabled' : ''}>${t}</button>`;
+  let h = '<div class="seg hzs">' + [['all', '各店最近一次'], ['7', '最近7天'], ['30', '最近30天'], ['m', '按月'], ['r', '自选日期']].map(([k, n]) => `<button class="${ysP === k ? 'on' : ''}" onclick="ysSet('P','${k}')">${n}</button>`).join('') + '</div>';
+  if (ysP === 'm') { const L = []; for (let x = z.slice(0, 7); x >= f.slice(0, 7); x = hzMAdd(x, -1)) L.push(x); h += '<div class="hzp">' + bt(hzMAdd(ysM, -1), '‹', ysM <= f.slice(0, 7)) + `<select onchange="ysSet('M',this.value)">${L.map(x => `<option value="${x}"${x === ysM ? ' selected' : ''}>${x.slice(0, 4)}年${+x.slice(5)}月</option>`).join('')}</select>` + bt(hzMAdd(ysM, 1), '›', ysM >= z.slice(0, 7)) + '</div>'; }
+  if (ysP === 'r') h += '<div class="hzp">' + inp('A', P.a) + ' 〜 ' + inp('B', P.b) + '</div>';
+  return h;
+}
+function renderYs() {
+  if (!HR) return hrErr ? '<div class="err">' + esc(hrErr) + '</div>' : '<div class="empty">读取中…</div>';
+  const all = hrParse().ys.filter(c => c['日期']);
+  if (!all.length) return '<div class="empty">还没有夜间服务检查数据</div>';
+  const by = {}; all.forEach(c => (by[c['店']] = by[c['店']] || []).push(c));
+  Object.values(by).forEach(l => l.sort((a, b) => a['日期'].localeCompare(b['日期'])));
+  const P = ysPeriod(), inP = c => !P || (c['日期'] >= P.a && c['日期'] <= P.b), md = d => d.slice(5).replace('-', '/');
+  const latest = Object.values(by).map(l => l.filter(inP).pop()).filter(Boolean).sort((a, b) => a['合计'] - b['合计']);
+  const bar = '<div class="sec">' + ysBar(P), miss = Object.keys(by).filter(k => !by[k].some(inP)), nChk = all.filter(inP).length;
+  if (!latest.length) return bar + '<p class="note">' + md(P.a) + '〜' + md(P.b) + ' 没有检查。</p></div>';
+  const avg = Math.round(latest.reduce((s, c) => s + c['合计'], 0) / latest.length);
+  const sev = latest.filter(c => (c['严重'] || []).length), low = latest.filter(c => c['合计'] < 180);
+  let h = bar + '<div class="grid g3"><div class="card kpi"><small>' + (P ? md(P.a) + '〜' + md(P.b) + ' 平均' : '各店最近一次 平均') + '</small><b>' + avg + '</b><span class="u">／200</span><div class="d">' + latest.length + ' 家' + (P ? '・查了 ' + nChk + ' 次' : '') + '・前厅＋后厨各 100</div></div>' +
+    '<div class="card kpi"><small>有严重扣分（15 分以上）</small><b class="' + (sev.length ? 'dn' : '') + '">' + sev.length + '</b><span class="u">家</span><div class="d">' + (sev.map(c => esc(c['店'])).join('、') || '没有') + '</div></div>' +
+    '<div class="card kpi"><small>没过 180 分</small><b class="' + (low.length ? 'dn' : '') + '">' + low.length + '</b><span class="u">家</span><div class="d">要复查</div></div></div>' +
+    (P && miss.length ? '<p class="note">这段时间没查的店（' + miss.length + ' 家）：' + miss.map(esc).join('、') + '</p>' : '') +
+    '<p class="note">人事部「夜间服务检查表」，每天 6 点・11 点导出、12 点更新。合计按扣分重算（表上公式有错时以这里为准）。</p></div>';
+  h += '<div class="sec"><h2>各店（分数低的在上）<small>点店看扣分和说明</small></h2><div class="card rows">' + latest.map(c => {
+    const l = by[c['店']], p = l[l.indexOf(c) - 1] || null, nIn = P ? l.filter(inP).length : 0, open = ysOpen.has(c['店']);
+    const d = p ? c['合计'] - p['合计'] : null;
+    const col = c['合计'] >= 185 ? 'var(--good)' : c['合计'] >= 170 ? 'var(--warn)' : 'var(--bad)';
+    let x = '<div class="r' + (open ? ' open' : '') + '" onclick="tgYs(' + jq(c['店']) + ')"><div class="nm">' + esc(c['店']) + '<small>' + md(c['日期']) + ' 检查' + (nIn > 1 ? '（这段查了 ' + nIn + ' 次，显示最后一次）' : '') + '</small></div>' +
+      '<div class="big" style="color:' + col + '">' + c['合计'] + '</div><div class="meta"><span>前厅 <b>' + c['前厅'] + '</b></span><span>后厨 <b>' + c['后厨'] + '</b></span><span>扣分 ' + c['扣分项'] + ' 项</span>' +
+      (d != null ? '<span>比上次（' + md(p['日期']) + ' ' + p['合计'] + '）<b class="' + (d >= 0 ? 'up' : 'dn') + '">' + (d >= 0 ? '▲' : '▼') + Math.abs(d) + '</b></span>' : '') +
+      ((c['严重'] || []).length ? '<span class="dn">严重：' + c['严重'].map(i => esc(i['类'] || i['项'])).join('、') + '</span>' : '') + '</div>';
+    if (open) {
+      x += '<div class="det" onclick="event.stopPropagation()"><div class="card">' + ((c['问题'] || []).map(i => '<div class="issue"><span class="pill ' + (i['扣'] >= 15 ? 'p-bad' : i['扣'] >= 3 ? 'p-warn' : 'p-soft') + '">−' + i['扣'] + '</span><span>' + esc(i['区']) + '・' + esc(i['类']) + '：' + esc(i['项']) + '</span>' + (i['说明'] ? '<span class="x">' + esc(i['说明']) + '</span>' : '') + (i['复查'] ? '<span class="x">复查：' + esc(i['复查']) + '</span>' : '') + '</div>').join('') || '<div class="empty">没有扣分</div>') +
+        '</div>' + (l.length > 1 ? '<p class="note">历次：' + l.map(z => md(z['日期']) + ' ' + z['合计']).join(' → ') + '</p>' : '') + '<p class="note">检查人：' + esc(c['检查人'] || '（表上没写）') + '　表：' + esc(c['表']) + (c['表上合计'] != null && c['表上合计'] !== c['合计'] ? '　⚠ 表上合计 ' + c['表上合计'] + '（公式有错，按扣分应为 ' + c['合计'] + '）' : '') + '</p></div>';
+    }
+    return x + '</div>';
+  }).join('') + '</div></div>';
+  return h;
+}
+function tgYs(k) { ysOpen.has(k) ? ysOpen.delete(k) : ysOpen.add(k); render(); }
+/* 12/12 Y30 退回「在社员按分数里把夜间服务也结合到分数明细」：社员页点名字 → 卫生下面加这家店的夜间服务检查（版式照 hyBox）；按分数排序时名字旁边加小字「🌙 夜间 分数」。
+   夜间服务是按店检查的，看到的是这个人所在店的分数；ym 给了就只看那个月的检查（那个月没有就显示最近一次）。 */
+function ysPick(st, ym) {
+  let l = (HR ? hrParse().ys : []).filter(c => c['店'] === st && c['日期']).sort((a, b) => a['日期'].localeCompare(b['日期']));
+  if (ym) { const m = l.filter(c => c['日期'].slice(0, 7) === ym); if (m.length) l = m; }
+  return l;
+}
+const ysCol = v => v >= 185 ? 'var(--good)' : v >= 170 ? 'var(--warn)' : 'var(--bad)';
+function ysTag(st, ym) {
+  const l = ysPick(st, ym), c = l[l.length - 1];
+  return c ? ' <small style="color:var(--sub)">🌙 夜间 <b style="color:' + ysCol(c['合计']) + '">' + c['合计'] + '</b></small>' : '';
+}
+function ysBox(st, ym) {
+  const l = ysPick(st, ym), md = d => d.slice(5).replace('-', '/');
+  const head = '<b style="font-size:14px">🌙 ' + esc(st) + ' 夜间服务检查</b>';
+  if (!l.length) return '<div style="margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--soft)" onclick="event.stopPropagation()">' + head + '<p class="note" style="margin:4px 0 0">还没有这家店的夜间服务检查</p></div>';
+  const c = l[l.length - 1];
+  const area = a => {
+    const its = (c['问题'] || []).filter(i => i['区'] === a);
+    return '<div style="margin-top:8px"><div style="display:flex;justify-content:space-between;align-items:baseline"><b>' + a + '</b><span><b style="font-size:18px;color:' + (c[a] >= 95 ? 'var(--good)' : c[a] >= 85 ? 'var(--warn)' : 'var(--bad)') + '">' + (c[a] ?? '—') + '</b><small style="color:var(--sub)"> ／100</small></span></div>' +
+      (its.length ? its.map(i => '<div class="issue"><span class="pill ' + (i['扣'] >= 15 ? 'p-bad' : i['扣'] >= 3 ? 'p-warn' : 'p-soft') + '">−' + i['扣'] + '</span><span>' + esc(i['类'] || '') + (i['项'] ? '：' + esc(i['项']) : '') + '</span>' + (i['说明'] ? '<span class="x">' + esc(i['说明']) + '</span>' : '') + (i['复查'] ? '<span class="x">复查：' + esc(i['复查']) + '</span>' : '') + '</div>').join('') : '<div style="margin-top:4px;font-size:12px"><span class="up">✓ 没扣分</span></div>') + '</div>';
+  };
+  return '<div style="margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--soft)" onclick="event.stopPropagation()">' +
+    '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">' + head + '<span><span style="font-size:24px;font-weight:800;color:' + ysCol(c['合计']) + '">' + c['合计'] + '</span><small style="color:var(--sub)"> ／200</small></span></div>' +
+    '<small style="color:var(--sub)">' + md(c['日期']) + ' 检查' + (c['检查人'] ? '・检查人 ' + esc(c['检查人']) : '') + '・扣分 ' + (c['问题'] || []).length + ' 项</small>' +
+    area('前厅') + area('后厨') +
+    (l.length > 1 ? '<p class="note" style="margin:6px 0 0">历次：' + l.map(z => md(z['日期']) + ' ' + z['合计']).join(' → ') + '</p>' : '') +
+    '<p class="note" style="margin:4px 0 0">夜间服务是按店检查的（前厅・后厨各 100 分起扣），这是' + esc(st) + '全店的分数，不算进上面的年涨・奖金评分。</p></div>';
+}
 
 // 独立 APP：显示图标、注册 sw.js（加到主屏幕用）、打开或切回来时看 sw.js 版本号，变了就重新载入一次
 if (IN_KZ) $('back').style.display = ''; else $('logo').style.display = '';
