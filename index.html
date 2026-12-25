@@ -40,9 +40,12 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(8px + e
 .foot a{color:var(--sub);text-decoration:underline}
 h1{font-size:19px;margin:0;flex:1}
 .at{font-size:12px;color:var(--sub)}
-.tabs{display:flex;gap:6px;margin:10px 0 0;overflow-x:auto;padding-bottom:8px;border-bottom:1px solid var(--line)}
+/* 12/25 股东：按钮一行太长 → 超过 7 个分两行，放不下整块左右拉（电脑按住也能拖） */
+.tabs{margin:10px 0 0;overflow-x:auto;padding-bottom:8px;border-bottom:1px solid var(--line);scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.tabs .tw{width:max-content;min-width:100%}.tabs .tr{display:flex;gap:6px}.tabs .tr+.tr{margin-top:6px}
+.tabs.drag,.tabs.drag button{cursor:grabbing;user-select:none}
 .tabs button{flex:1;min-width:max-content;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 8px;font-size:15px;font-weight:700}
-@media (max-width:420px){.tabs{gap:4px}.tabs button{padding:8px 5px;font-size:13px}}
+@media (max-width:420px){.tabs .tr{gap:4px}.tabs .tr+.tr{margin-top:4px}.tabs button{padding:8px 5px;font-size:13px}}
 .tabs button.on{background:var(--brand);border-color:var(--brand);color:#fff}
 /* 11/16 预约异常・各店：一家一块，7 天一格 */
 .ycwrap{display:grid;grid-template-columns:1fr;gap:8px}
@@ -160,8 +163,7 @@ u.ng{text-decoration:underline;text-decoration-color:var(--bad);text-decoration-
   header{padding-left:0;padding-right:0}
   .hdin{padding:0 24px}
   .mcell{min-width:38px}
-  .tabs{justify-content:flex-start}
-  .tabs button{flex:0 0 auto;padding:9px 22px}
+  .tabs button{flex:0 0 auto;padding:9px 18px}
   .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
   .grid.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
   .grid.g5{grid-template-columns:repeat(5,minmax(0,1fr))}
@@ -308,7 +310,7 @@ function navBack() { if (NAVS.length) history.back(); else { const f = navTop();
   addEventListener('touchcancel', () => { on = false; hide(); }, { passive: true });
 })();
 
-const APPV = 'yunying-v87';   // 独立 APP 的版本号：和 sw.js 的 V 一起改（checkUpdate 用）
+const APPV = 'yunying-v88';   // 独立 APP 的版本号：和 sw.js 的 V 一起改（checkUpdate 用）
 const IN_KZ = /\/kongzhuo\//.test(location.pathname);
 const PVST = IN_KZ && (localStorage.getItem('asRole') === 'staff' || localStorage.getItem('asStaff') === '1');   // 11/19 老板在空桌一览点「👀 运营部画面／店长画面」→ 按店长权限看
 function exitPreview() { ['asRole', 'asStaff', 'last', 'acrq'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} }); location.href = './'; }
@@ -413,6 +415,14 @@ function changeKey() { showKey(''); }
 
 // ---------- 公共 ----------
 function setTab(t) { if (t === 'vz') { location.href = '/kongzhuo/vz.html'; return; } if (HRONLY && HR_TABS.indexOf(t) < 0) t = 'hr'; progScroll(); const pv = tab; if (pv !== t) navPush('tab', () => setTab(pv)); tab = t; LS.set('pjTab', t); render(); window.scrollTo(0, 0); if (t === 'qr') loadQr(); if (t === 'rk') loadRk(); if (t === 'rvd') loadRvd(); if (t === 'hz') loadHz(); if (t === 'jiu') loadJiu(); if (t === 'xq') loadXq(); if (!HRONLY) loadYcd(); }
+let tabSeen = '';
+(() => {   // 电脑：按住鼠标左右拖（手机本来就能用手指拉）
+  const el = $('tabs'); let x0 = null, s0 = 0, mv = false;
+  el.addEventListener('mousedown', e => { if (e.button === 0 && e.target.closest('.tw')) { x0 = e.clientX; s0 = el.scrollLeft; mv = false; } });
+  window.addEventListener('mousemove', e => { if (x0 == null) return; if (!mv && Math.abs(e.clientX - x0) > 5 && el.scrollWidth > el.clientWidth) { mv = true; el.classList.add('drag'); } if (mv) { el.scrollLeft = s0 - (e.clientX - x0); e.preventDefault(); } });
+  window.addEventListener('mouseup', () => { x0 = null; el.classList.remove('drag'); setTimeout(() => { mv = false; }, 0); });
+  el.addEventListener('click', e => { if (mv) { e.stopPropagation(); e.preventDefault(); } }, true);   // 拖完放手不算按了按钮
+})();
 function render() {
   progScroll();   // v56：重画后页面变短时浏览器自己调的滚动不算「人在滑」
   SGK = []; NQK = []; SGC = [];   // 签名栏・待确认的编号表，每次重画重来
@@ -421,7 +431,9 @@ function render() {
   const tabs = HRONLY ? [['hr', '👔 人事'], ['hy', '🧹 卫生'], ['ys', '🌙 夜间服务'], ['vz', '🛂 签证名簿']] : [['sv', '💴 集团营业额'], ...(owner ? [['hz', '🔄 回转率']] : []), ...(owner ? [['jiu', '🍸 新酒销量']] : []), ['kc', '📦 库存'], ['pj', '⭐ 评价'], ['qr', '📲 谷歌扫码'], ['ty', '📅 预约'], ['rk', '🔁 回头客'], ['rvd', '🎫 评价单菜品'], ['cl', '📝 处理记录'], ['yc', '🚨 预约异常' + (ycN ? ' <b style="color:#fff;background:var(--bad);border-radius:9px;padding:0 6px;font-size:12px">' + ycN + '</b>' : '')], ...(owner ? [['hr', '👔 人事'], ['sy', '👤 社员'], ['hy', '🧹 卫生'], ['ys', '🌙 夜间服务']] : [])];
   { const xb = $('xqb'); if (xb) xb.className = 'xqb' + (tab === 'xq' ? ' on' : ''); }
   { const h1 = document.querySelector('header h1'); if (h1 && h1.textContent !== (HRONLY ? '人事部' : '运营部')) h1.textContent = HRONLY ? '人事部' : '运营部'; }   // 11/20 人事部密码
-  $('tabs').innerHTML = tabs.map(([k, n]) => '<button class="' + (tab === k ? 'on' : '') + '" onclick="setTab(' + jq(k) + ')">' + n + '</button>').join('');
+  { const bt = ([k, n]) => '<button class="' + (tab === k ? 'on' : '') + '" onclick="setTab(' + jq(k) + ')">' + n + '</button>', cut = tabs.length > 7 ? Math.ceil(tabs.length / 2) : tabs.length, el = $('tabs');
+    el.innerHTML = '<div class="tw">' + [tabs.slice(0, cut), tabs.slice(cut)].filter(r => r.length).map(r => '<div class="tr">' + r.map(bt).join('') + '</div>').join('') + '</div>';
+    const on = el.querySelector('.on'); if (tabSeen !== tab + tabs.length && on) { tabSeen = tab + tabs.length; const a = el.getBoundingClientRect(), b = on.getBoundingClientRect(); if (b.left < a.left || b.right > a.right) el.scrollLeft += b.left - a.left - (a.width - b.width) / 2; } }   // 换了页才把选中的按钮拉到看得见的地方，平常重画不动
   const at = tab === 'xq' ? (XQ && XQ.now) : tab === 'rk' ? (RK && RK.at) : tab === 'rvd' ? (RVD && RVD.at) : tab === 'hz' ? (HZ && HZ.at) : tab === 'jiu' ? (JIU && JIU.at) : tab === 'qr' ? (QRD && QRD.updated) : tab === 'pj' || tab === 'ty' || tab === 'yc' ? (PJ && PJ.at) : (HR && HR.at);
   $('at').textContent = (at ? at.slice(5).replace('-', '/') + ' 更新' : '') + (tab === 'rk' ? (rkBusy ? '・读取最新中…' : '') : tab === 'qr' ? (qrBusy ? '・读取最新中…' : '') : LOADING ? '・读取最新中…' : (pjErr && tab !== 'hr' && tab !== 'sy' && tab !== 'hy' && tab !== 'ys') ? '・⚠ 没读到最新（显示的是上次的）' : '');
   { const sb = tab !== 'hr' && tab !== 'sy' && tab !== 'hy' && tab !== 'ys' && tab !== 'xq' && tab !== 'hz' && tab !== 'sv' && tab !== 'kc' && tab !== 'jiu' ? selBar() : '', sh = $('selh'); if (sh && sh.innerHTML !== sb && !(document.activeElement && sh.contains(document.activeElement))) sh.innerHTML = sb; }   // v55：店铺选择放进顶上固定栏，往下滑也一直在
