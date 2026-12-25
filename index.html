@@ -308,7 +308,7 @@ function navBack() { if (NAVS.length) history.back(); else { const f = navTop();
   addEventListener('touchcancel', () => { on = false; hide(); }, { passive: true });
 })();
 
-const APPV = 'yunying-v84';   // 独立 APP 的版本号：和 sw.js 的 V 一起改（checkUpdate 用）
+const APPV = 'yunying-v85';   // 独立 APP 的版本号：和 sw.js 的 V 一起改（checkUpdate 用）
 const IN_KZ = /\/kongzhuo\//.test(location.pathname);
 const PVST = IN_KZ && (localStorage.getItem('asRole') === 'staff' || localStorage.getItem('asStaff') === '1');   // 11/19 老板在空桌一览点「👀 运营部画面／店长画面」→ 按店长权限看
 function exitPreview() { ['asRole', 'asStaff', 'last', 'acrq'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} }); location.href = './'; }
@@ -911,36 +911,74 @@ async function loadJiu() {
   if (tab === 'jiu') renderSoon();
 }
 function jiuSet(k, v) { if (k === 'm') { jiuMode = v; LS.set('jiuMode', v); } else { jiuItem = v; LS.set('jiuItem', v); } render(); }
+// 12/25 股东「少了时间区间选择功能」：jiud 每行带 s＝{店: {商品序号: 杯数}}、nd＝那天没后台数据的店 → 按选的日子自己加。日子工具用回转率的 hzAdd／hzMAdd／hzMEnd。
+let jiuP = LS.get('jiuP', 'all'), jiuM = '', jiuA = '', jiuB = '';
+const jiuMeta = () => ((JIU && JIU.rows) || []).find(r => r.k === 'jium') || {};
+function jiuPick(k, v) {
+  const m = jiuMeta(), z = m.day;
+  if (k === 'P') { jiuP = v; if (v === 'm') jiuM = z.slice(0, 7); if (v === 'd') jiuA = z; if (v === 'r') { jiuB = z; jiuA = hzAdd(z, -13) < m.from ? m.from : hzAdd(z, -13); } LS.set('jiuP', v === 'r' || v === 'm' || v === 'd' ? 'all' : v); }
+  else if (k === 'M') jiuM = v;
+  else { v = v < m.from ? m.from : v > z ? z : v; if (k === 'A') jiuA = v; else jiuB = v; }
+  render();
+}
+function jiuPeriod(m) {   // null＝全部（11/1 起累计＋当日）
+  const f = m.from, z = m.day; let a, b;
+  if (jiuP === 'd') a = b = jiuA || z;
+  else if (jiuP === '7') { b = z; a = hzAdd(z, -6); }
+  else if (jiuP === 'm') { const M = jiuM || z.slice(0, 7); a = M + '-01'; b = hzMEnd(M); }
+  else if (jiuP === 'r') { a = jiuA || f; b = jiuB || z; if (a > b) [a, b] = [b, a]; }
+  else return null;
+  return { a: a < f ? f : a, b: b > z ? z : b };
+}
+function jiuPickBar(m, P) {
+  const bt = (k, v, t, off) => `<button onclick="jiuPick('${k}','${v}')"${off ? ' disabled' : ''}>${t}</button>`, inp = (k, v) => `<input type="date" value="${v}" min="${m.from}" max="${m.day}" onchange="if(this.value)jiuPick('${k}',this.value)">`;
+  let h = '<div class="seg hzs">' + [['all', '全部'], ['d', '一天'], ['7', '最近7天'], ['m', '按月'], ['r', '自选日期']].map(([k, n]) => `<button class="${jiuP === k ? 'on' : ''}" onclick="jiuPick('P','${k}')">${n}</button>`).join('') + '</div>';
+  if (jiuP === 'd') h += '<div class="hzp">' + bt('A', hzAdd(P.a, -1), '‹', P.a <= m.from) + inp('A', P.a) + bt('A', hzAdd(P.a, 1), '›', P.a >= m.day) + '</div>';
+  if (jiuP === 'm') { const M = P.a.slice(0, 7), L = []; for (let x = m.day.slice(0, 7); x >= m.from.slice(0, 7); x = hzMAdd(x, -1)) L.push(x); h += '<div class="hzp">' + bt('M', hzMAdd(M, -1), '‹', M <= m.from.slice(0, 7)) + `<select onchange="jiuPick('M',this.value)">${L.map(x => `<option value="${x}"${x === M ? ' selected' : ''}>${x.slice(0, 4)}年${+x.slice(5)}月</option>`).join('')}</select>` + bt('M', hzMAdd(M, 1), '›', M >= m.day.slice(0, 7)) + '</div>'; }
+  if (jiuP === 'r') h += '<div class="hzp">' + inp('A', P.a) + ' 〜 ' + inp('B', P.b) + '</div>';
+  return h;
+}
+function jiuRange(S0, D, IT, P) {   // 选了日子：每家店重新加、重新排名
+  const X = {}; D.filter(x => x.day >= P.a && x.day <= P.b).forEach(x => {
+    Object.entries(x.s || {}).forEach(([s, o]) => { const r = X[s] = X[s] || { s, c: {}, d: {}, tc: 0, td: 0, nd: 0 }; Object.entries(o).forEach(([i, n]) => { r.c[IT[i]] = (r.c[IT[i]] || 0) + n; r.tc += n; }); });
+    (x.nd || []).forEach(s => { if (X[s]) X[s].nd++; });
+  });
+  return Object.values(X).sort((a, b) => b.tc - a.tc || S0.findIndex(r => r.s === a.s) - S0.findIndex(r => r.s === b.s)).map((r, i) => Object.assign(r, { rank: i + 1 }));
+}
 function renderJiu() {
-  const R = (JIU && JIU.rows) || [], m = R.find(r => r.k === 'jium') || {}, S = R.filter(r => r.k === 'jiu').sort((a, b) => (a.rank || 0) - (b.rank || 0)), D = R.filter(r => r.k === 'jiud').sort((a, b) => a.day.localeCompare(b.day));
-  if (!S.length) return '<div class="sec"><p class="note">' + esc(jiuErr || (jiuBusy ? '读取中…' : '还没有新酒销量数据')) + '</p></div>';
+  const R = (JIU && JIU.rows) || [], m = R.find(r => r.k === 'jium') || {}, S0 = R.filter(r => r.k === 'jiu').sort((a, b) => (a.rank || 0) - (b.rank || 0)), D = R.filter(r => r.k === 'jiud').sort((a, b) => a.day.localeCompare(b.day));
+  if (!S0.length) return '<div class="sec"><p class="note">' + esc(jiuErr || (jiuBusy ? '读取中…' : '还没有新酒销量数据')) + '</p></div>';
   const IT = (m.items || []).map(x => x.n), sn = n => /の魔法$/.test(n) ? esc(n.replace(/の魔法$/, '')) + '<br><small>の魔法</small>' : /サワー$/.test(n) ? esc(n.replace(/サワー$/, '').replace('グレープフルーツ', 'グレフル')) + '<br><small>サワー</small>' : esc(n.replace('ワンカップミニ大吟醸', 'ワンカップ').replace('ホワイトティースパークリング', 'ホワイトティー')), md = s => String(s || '').slice(5).replace('-', '/');
+  const P = D.some(x => x.s) ? jiuPeriod(m) : null, S = P ? jiuRange(S0, D, IT, P) : S0, one1 = P && P.a === P.b, wk = d => HZ_WK[hzDow(d)], dl = d => md(d) + '（' + wk(d) + '）', nDay = P ? Math.round((Date.parse(P.b) - Date.parse(P.a)) / 864e5) + 1 : 0;
   const tot = n => S.reduce((t, r) => t + ((r.c || {})[n] || 0), 0), totD = n => S.reduce((t, r) => t + ((r.d || {})[n] || 0), 0);
-  const SOLD = IT.filter(n => tot(n) > 0), NONE = IT.filter(n => !tot(n));
+  const SOLD = IT.filter(n => tot(n) > 0), NONE = IT.filter(n => !S0.some(r => (r.c || {})[n]));
   const TC = S.reduce((t, r) => t + r.tc, 0), TD = S.reduce((t, r) => t + r.td, 0);
-  let h = '<div class="sec"><h2><span style="white-space:nowrap">🍸 新酒销量</span><small>' + esc(md(m.from)) + '〜' + esc(md(m.day)) + ' 累计・当日＝' + esc(md(m.day)) + '（最近一个营业日）</small></h2>';
+  let h = '<div class="sec"><h2><span style="white-space:nowrap">🍸 新酒销量</span><small>' + (P ? '数据 ' + esc(md(m.from)) + '〜' + esc(md(m.day)) : esc(md(m.from)) + '〜' + esc(md(m.day)) + ' 累计・当日＝' + esc(md(m.day)) + '（最近一个营业日）') + '</small></h2>';
   if (jiuErr) h += '<p class="note wn">⚠ ' + esc(jiuErr) + '</p>';
+  if (D.some(x => x.s)) h += jiuPickBar(m, P);
   h += '<div class="grid g3" style="grid-template-columns:repeat(3,1fr)"><div class="card kpi"><span class="plat">有卖的店</span><br><b>' + S.length + '</b> 家</div>' +
-    '<div class="card kpi"><span class="plat">累计</span><br><b>' + fmt(TC) + '</b> 杯</div>' +
-    '<div class="card kpi"><span class="plat">当日 ' + esc(md(m.day)) + '</span><br><b>' + fmt(TD) + '</b> 杯</div></div>';
+    '<div class="card kpi"><span class="plat">' + (!P ? '累计' : one1 ? esc(dl(P.a)) : esc(md(P.a)) + '〜' + esc(md(P.b))) + '</span><br><b>' + fmt(TC) + '</b> 杯</div>' +
+    (P ? '<div class="card kpi"><span class="plat">' + (one1 ? '前一天' : '平均每天') + '</span><br><b>' + (one1 ? fmt((D.find(x => x.day === hzAdd(P.a, -1)) || {}).t || 0) : (TC / nDay).toFixed(1)) + '</b> 杯</div></div>'
+       : '<div class="card kpi"><span class="plat">当日 ' + esc(md(m.day)) + '</span><br><b>' + fmt(TD) + '</b> 杯</div></div>');
+  if (P && !S.length) return h + '<p class="note">这段时间没有卖出。</p></div>';
   h += '<div class="tyc" style="margin:6px 0">' + [['st', '🏪 按店'], ['it', '🍹 按商品']].map(([k, n]) => '<button class="' + (jiuMode === k ? 'on' : '') + '" onclick="jiuSet(\'m\',\'' + k + '\')" style="margin-right:6px;padding:8px 14px;border:1px solid var(--line);border-radius:10px;font-size:14px' + (jiuMode === k ? ';background:#1d4ed8;color:#fff;border-color:#1d4ed8' : '') + '">' + n + '</button>').join('') + '</div>';
   if (jiuMode === 'it') {
     const cur = SOLD.includes(jiuItem) ? jiuItem : SOLD[0];
     h += '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px">' + SOLD.map(n => '<button class="' + (n === cur ? 'on' : '') + '" onclick="jiuSet(\'i\',' + jq(n) + ')"' + ' style="padding:7px 10px;border:1px solid var(--line);border-radius:10px;font-size:13px' + (n === cur ? ';background:#1d4ed8;color:#fff;border-color:#1d4ed8' : '') + '"' + '>' + esc(n) + ' ' + fmt(tot(n)) + '</button>').join('') + '</div>';
     const L = S.filter(r => (r.c || {})[cur]).sort((a, b) => (b.c[cur] - a.c[cur]) || (((b.d || {})[cur] || 0) - ((a.d || {})[cur] || 0)));
-    h += '<div class="card" style="overflow-x:auto"><table class="tbl"><tr><th>名次</th><th style="text-align:left">店</th><th>当日</th><th>累计</th></tr>' +
-      L.map((r, i) => '<tr><td>' + (i + 1) + '</td><td style="text-align:left">' + esc(r.s) + '</td><td>' + fmt((r.d || {})[cur] || 0) + '</td><td><b>' + fmt(r.c[cur]) + '</b></td></tr>').join('') +
-      '<tr><td></td><td style="text-align:left"><b>合计</b></td><td>' + fmt(totD(cur)) + '</td><td><b>' + fmt(tot(cur)) + '</b></td></tr></table></div>';
+    h += '<div class="card" style="overflow-x:auto"><table class="tbl"><tr><th>名次</th><th style="text-align:left">店</th>' + (P ? '<th>杯数</th>' : '<th>当日</th><th>累计</th>') + '</tr>' +
+      L.map((r, i) => '<tr><td>' + (i + 1) + '</td><td style="text-align:left">' + esc(r.s) + '</td>' + (P ? '' : '<td>' + fmt((r.d || {})[cur] || 0) + '</td>') + '<td><b>' + fmt(r.c[cur]) + '</b></td></tr>').join('') +
+      '<tr><td></td><td style="text-align:left"><b>合计</b></td>' + (P ? '' : '<td>' + fmt(totD(cur)) + '</td>') + '<td><b>' + fmt(tot(cur)) + '</b></td></tr></table></div>';
   } else {
-    h += '<div class="card" style="overflow-x:auto;padding:6px 8px"><p class="tyc" style="margin:0 0 4px">每格＝<b>累计</b> / 当日（杯）</p><table class="tbl" style="font-size:12px;white-space:nowrap"><tr><th>名次</th><th style="text-align:left">店</th><th>合计</th>' + SOLD.map(n => '<th>' + sn(n) + '</th>').join('') + '</tr>' +
-      S.map(r => '<tr><td>' + r.rank + '</td><td style="text-align:left;white-space:normal;min-width:6em">' + esc(r.s) + (r.nodata ? ' <small title="最近一天没有这家店的后台数据">（当日没数据）</small>' : '') + '</td><td><b>' + fmt(r.tc) + '</b> / ' + fmt(r.td) + '</td>' +
-        SOLD.map(n => { const c = (r.c || {})[n] || 0, d = (r.d || {})[n] || 0; return '<td>' + (c ? '<b>' + fmt(c) + '</b> / ' + fmt(d) : '<span class="tyc">—</span>') + '</td>'; }).join('') + '</tr>').join('') +
-      '<tr><td></td><td style="text-align:left"><b>合计</b></td><td><b>' + fmt(TC) + '</b> / ' + fmt(TD) + '</td>' + SOLD.map(n => '<td><b>' + fmt(tot(n)) + '</b> / ' + fmt(totD(n)) + '</td>').join('') + '</tr></table></div>';
+    h += '<div class="card" style="overflow-x:auto;padding:6px 8px"><p class="tyc" style="margin:0 0 4px">' + (P ? '每格＝这段时间卖的杯数' : '每格＝<b>累计</b> / 当日（杯）') + '</p><table class="tbl" style="font-size:12px;white-space:nowrap"><tr><th>名次</th><th style="text-align:left">店</th><th>合计</th>' + SOLD.map(n => '<th>' + sn(n) + '</th>').join('') + '</tr>' +
+      S.map(r => '<tr><td>' + r.rank + '</td><td style="text-align:left;white-space:normal;min-width:6em">' + esc(r.s) + (r.nodata ? ' <small title="最近一天没有这家店的后台数据">（当日没数据）</small>' : r.nd ? ' <small>（' + r.nd + ' 天没数据）</small>' : '') + '</td><td><b>' + fmt(r.tc) + '</b>' + (P ? '' : ' / ' + fmt(r.td)) + '</td>' +
+        SOLD.map(n => { const c = (r.c || {})[n] || 0, d = (r.d || {})[n] || 0; return '<td>' + (c ? '<b>' + fmt(c) + '</b>' + (P ? '' : ' / ' + fmt(d)) : '<span class="tyc">—</span>') + '</td>'; }).join('') + '</tr>').join('') +
+      '<tr><td></td><td style="text-align:left"><b>合计</b></td><td><b>' + fmt(TC) + '</b>' + (P ? '' : ' / ' + fmt(TD)) + '</td>' + SOLD.map(n => '<td><b>' + fmt(tot(n)) + '</b>' + (P ? '' : ' / ' + fmt(totD(n))) + '</td>').join('') + '</tr></table></div>';
   }
-  if (D.length) {
-    const L7 = D.slice(-7).reverse();
-    h += '<div class="sec"><h2>📅 最近 7 天全店合计<small>每天杯数</small></h2><div class="card" style="overflow-x:auto"><table class="tbl" style="font-size:12px;white-space:nowrap"><tr><th>日期</th><th>合计</th>' + SOLD.map(n => '<th>' + sn(n) + '</th>').join('') + '</tr>' +
-      L7.map(x => '<tr><td>' + esc(md(x.day)) + '</td><td><b>' + fmt(x.t) + '</b></td>' + SOLD.map(n => '<td>' + fmt((x.n || {})[n] || 0) + '</td>').join('') + '</tr>').join('') + '</table></div></div>';
+  if (D.length && !one1) {   // 全部＝最近 7 天；选了日子＝那段每一天（没卖的日子也列 0，最多 62 天）
+    const b0 = P ? P.b : m.day, L7 = Array.from({ length: P ? Math.min(nDay, 62) : 7 }, (_, i) => hzAdd(b0, -i)).filter(d => d >= m.from).map(d => D.find(x => x.day === d) || { day: d, t: 0 });
+    h += '<div class="sec"><h2>📅 ' + (P ? '每天' : '最近 7 天') + '全店合计<small>每天杯数</small></h2><div class="card" style="overflow-x:auto"><table class="tbl" style="font-size:12px;white-space:nowrap"><tr><th>日期</th><th>合计</th>' + SOLD.map(n => '<th>' + sn(n) + '</th>').join('') + '</tr>' +
+      L7.map(x => '<tr><td>' + esc(dl(x.day)) + '</td><td><b>' + fmt(x.t) + '</b></td>' + SOLD.map(n => '<td>' + fmt((x.n || {})[n] || 0) + '</td>').join('') + '</tr>').join('') + '</table></div></div>';
   }
   const NM = m.names || {};
   h += '<details class="card"><summary>🔎 收银上认到的商品名（核对用）</summary><div class="tyc">' + IT.map(n => '<div><b>' + esc(n) + '</b>：' + ((NM[n] || []).length ? NM[n].map(esc).join('、') : '还没有店卖（收银上找不到这个名字）') + '</div>').join('') +
