@@ -1178,7 +1178,7 @@ function renderHz() {
 // ================= 🍸 新酒销量（程序里叫 指定酒销量・jiu；12/25 股东定上线）=================
 // 12/11 提需求 Y26（运营部）：TEAジン・ワンカップミニ大吟醸・ホワイトティースパークリング・4 杯「〜の魔法」各店 11/1 起累计＋当日（最近一个营业日）。
 // 电脑 运营部\指定酒销量\指定酒销量.py（取消日报系统 history\item_sales_all.csv＝后台点单，单点・已取消不算）写云端「指定酒销量」页 → 后台 what=jiu（股东・运营部密码）。
-// 行：jium＝说明（from・day・items・names・other）、jiu＝每店（s・c 累计・d 当日・tc・td・rank・nodata）、jiud＝每天全店合计。只放杯数，不含金额。只放内存。
+// 行：jium＝说明（from・day・items・names・other）、jiu＝每店（s・c 累计・d 当日・tc・td・rank・nodata）、jiud＝每天全店合计。12/26 Y35 起电脑加系列金额（jiu.cy・dy、jiud.y、jium.yen），没有时页面显示「—」。只放内存。
 let JIU = null, jiuBusy = false, jiuErr = '', jiuMode = LS.get('jiuMode', 'st'), jiuItem = LS.get('jiuItem', '');
 async function loadJiu() {
   if (jiuBusy || HRONLY) return;
@@ -1194,7 +1194,7 @@ async function loadJiu() {
 }
 function jiuSet(k, v) { if (k === 'm') { jiuMode = v; LS.set('jiuMode', v); } else { jiuItem = v; LS.set('jiuItem', v); } render(); }
 // 12/25 股东「少了时间区间选择功能」：jiud 每行带 s＝{店: {商品序号: 杯数}}、nd＝那天没后台数据的店 → 按选的日子自己加。日子工具用回转率的 hzAdd／hzMAdd／hzMEnd。
-let jiuP = LS.get('jiuP', 'all'), jiuM = '', jiuA = '', jiuB = '';
+let jiuP = LS.get('jiuP', 'all'), jiuM = '', jiuA = '', jiuB = '', jiuGOpen = false;
 const jiuMeta = () => ((JIU && JIU.rows) || []).find(r => r.k === 'jium') || {};
 function jiuPick(k, v) {
   const m = jiuMeta(), z = m.day;
@@ -1222,7 +1222,8 @@ function jiuPickBar(m, P) {
 }
 function jiuRange(S0, D, IT, P) {   // 选了日子：每家店重新加、重新排名
   const X = {}; D.filter(x => x.day >= P.a && x.day <= P.b).forEach(x => {
-    Object.entries(x.s || {}).forEach(([s, o]) => { const r = X[s] = X[s] || { s, c: {}, d: {}, tc: 0, td: 0, nd: 0 }; Object.entries(o).forEach(([i, n]) => { r.c[IT[i]] = (r.c[IT[i]] || 0) + n; r.tc += n; }); });
+    Object.entries(x.s || {}).forEach(([s, o]) => { const r = X[s] = X[s] || { s, c: {}, d: {}, y: {}, tc: 0, td: 0, nd: 0 }; Object.entries(o).forEach(([i, n]) => { r.c[IT[i]] = (r.c[IT[i]] || 0) + n; r.tc += n; }); });
+    Object.entries(x.y || {}).forEach(([s, o]) => { const r = X[s]; if (r) Object.entries(o).forEach(([i, v]) => { r.y[IT[i]] = (r.y[IT[i]] || 0) + v; }); });
     (x.nd || []).forEach(s => { if (X[s]) X[s].nd++; });
   });
   return Object.values(X).sort((a, b) => b.tc - a.tc || S0.findIndex(r => r.s === a.s) - S0.findIndex(r => r.s === b.s)).map((r, i) => Object.assign(r, { rank: i + 1 }));
@@ -1233,7 +1234,13 @@ function renderJiu() {
   const IT = (m.items || []).map(x => x.n), sn = n => /の魔法$/.test(n) ? esc(n.replace(/の魔法$/, '')) + '<br><small>の魔法</small>' : /サワー$/.test(n) ? esc(n.replace(/サワー$/, '').replace('グレープフルーツ', 'グレフル')) + '<br><small>サワー</small>' : esc(n.replace('ワンカップミニ大吟醸', 'ワンカップ').replace('ホワイトティースパークリング', 'ホワイトティー')), md = s => String(s || '').slice(5).replace('-', '/');
   const P = D.some(x => x.s) ? jiuPeriod(m) : null, S = P ? jiuRange(S0, D, IT, P) : S0, one1 = P && P.a === P.b, wk = d => HZ_WK[hzDow(d)], dl = d => md(d) + '（' + wk(d) + '）', nDay = P ? Math.round((Date.parse(P.b) - Date.parse(P.a)) / 864e5) + 1 : 0;
   const tot = n => S.reduce((t, r) => t + ((r.c || {})[n] || 0), 0), totD = n => S.reduce((t, r) => t + ((r.d || {})[n] || 0), 0);
-  const SOLD = IT.filter(n => tot(n) > 0), NONE = IT.filter(n => !S0.some(r => (r.c || {})[n]));
+  // 12/26 Y35：按系列（jium.items[].g）分组排；销售额＝jiu.cy／jiud.y（电脑接上后有，jium.yen＝true），没有就显示「—」
+  const GO = ['魔法', '無糖サワー', '其他'], GN = { '魔法': '🪄 魔法系列', '無糖サワー': '🍋 無糖サワー系列', '其他': '🍸 其他' }, gOf = {};
+  (m.items || []).forEach(x => { gOf[x.n] = x.g || '其他'; if (!GO.includes(gOf[x.n])) GO.push(gOf[x.n]); });
+  const ORD = IT.slice().sort((a, b) => GO.indexOf(gOf[a]) - GO.indexOf(gOf[b])), GS = GO.map(g => ({ g, n: GN[g] || g, it: ORD.filter(n => gOf[n] === g) })).filter(G => G.it.length);
+  const YEN = !!m.yen, yv = (r, n) => ((P ? r.y : r.cy) || {})[n] || 0, yen = v => YEN ? '¥' + fmt(v) : '<span class="tyc">—</span>';
+  const gc = (r, G) => G.it.reduce((t, n) => t + ((r.c || {})[n] || 0), 0), gy = (r, G) => G.it.reduce((t, n) => t + yv(r, n), 0);
+  const SOLD = ORD.filter(n => tot(n) > 0), NONE = IT.filter(n => !S0.some(r => (r.c || {})[n]));
   const TC = S.reduce((t, r) => t + r.tc, 0), TD = S.reduce((t, r) => t + r.td, 0);
   let h = '<div class="sec"><h2><span style="white-space:nowrap">🍸 新酒销量</span><small>' + (P ? '数据 ' + esc(md(m.from)) + '〜' + esc(md(m.day)) : esc(md(m.from)) + '〜' + esc(md(m.day)) + ' 累计・当日＝' + esc(md(m.day)) + '（最近一个营业日）') + '</small></h2>';
   if (jiuErr) h += '<p class="note wn">⚠ ' + esc(jiuErr) + '</p>';
@@ -1243,14 +1250,23 @@ function renderJiu() {
     (P ? '<div class="card kpi"><span class="plat">' + (one1 ? '前一天' : '平均每天') + '</span><br><b>' + (one1 ? fmt((D.find(x => x.day === hzAdd(P.a, -1)) || {}).t || 0) : (TC / nDay).toFixed(1)) + '</b> 杯</div></div>'
        : '<div class="card kpi"><span class="plat">当日 ' + esc(md(m.day)) + '</span><br><b>' + fmt(TD) + '</b> 杯</div></div>');
   if (P && !S.length) return h + '<p class="note">这段时间没有卖出。</p></div>';
+  h += '<div class="card" style="padding:8px"><div style="margin-bottom:4px"><b>📦 各系列</b> <small class="tyc">' + (P ? '这段时间' : '累计') + '・杯数／销售额（含税・打折后）</small></div><div class="grid" style="grid-template-columns:repeat(' + GS.length + ',1fr);gap:6px">' +
+    GS.map(G => '<div class="card kpi" style="margin:0"><span class="plat">' + esc(G.n) + '</span><br><b>' + fmt(S.reduce((t, r) => t + gc(r, G), 0)) + '</b> 杯<br>' + yen(S.reduce((t, r) => t + gy(r, G), 0)) + '</div>').join('') + '</div>' +
+    (YEN ? (m.yn ? '<p class="tyc" style="margin:4px 0 0">' + esc(m.yn) + '</p>' : '') : '<p class="tyc" style="margin:4px 0 0">💴 销售额：电脑正在接收银的实际卖价（含税・打折后），接好后自动显示。</p>') +
+    '<details' + (jiuGOpen ? ' open' : '') + ' ontoggle="jiuGOpen=this.open" style="margin-top:6px"><summary>🏪 按店看各系列</summary><div style="overflow-x:auto"><table class="tbl" style="font-size:12px;white-space:nowrap"><tr><th style="text-align:left">店</th>' + GS.map(G => '<th>' + esc(G.n) + '</th>').join('') + '</tr>' +
+    S.map(r => '<tr><td style="text-align:left;white-space:normal;min-width:6em">' + esc(r.s) + '</td>' + GS.map(G => { const c = gc(r, G); return '<td>' + (c ? '<b>' + fmt(c) + '</b> 杯<br>' + yen(gy(r, G)) : '<span class="tyc">—</span>') + '</td>'; }).join('') + '</tr>').join('') + '</table></div></details></div>';
   h += '<div class="tyc" style="margin:6px 0">' + [['st', '🏪 按店'], ['it', '🍹 按商品']].map(([k, n]) => '<button class="' + (jiuMode === k ? 'on' : '') + '" onclick="jiuSet(\'m\',\'' + k + '\')" style="margin-right:6px;padding:8px 14px;border:1px solid var(--line);border-radius:10px;font-size:14px' + (jiuMode === k ? ';background:#1d4ed8;color:#fff;border-color:#1d4ed8' : '') + '">' + n + '</button>').join('') + '</div>';
   if (jiuMode === 'it') {
-    const cur = SOLD.includes(jiuItem) ? jiuItem : SOLD[0];
-    h += '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px">' + SOLD.map(n => '<button class="' + (n === cur ? 'on' : '') + '" onclick="jiuSet(\'i\',' + jq(n) + ')"' + ' style="padding:7px 10px;border:1px solid var(--line);border-radius:10px;font-size:13px' + (n === cur ? ';background:#1d4ed8;color:#fff;border-color:#1d4ed8' : '') + '"' + '>' + esc(n) + ' ' + fmt(tot(n)) + '</button>').join('') + '</div>';
-    const L = S.filter(r => (r.c || {})[cur]).sort((a, b) => (b.c[cur] - a.c[cur]) || (((b.d || {})[cur] || 0) - ((a.d || {})[cur] || 0)));
-    h += '<div class="card" style="overflow-x:auto"><table class="tbl"><tr><th>名次</th><th style="text-align:left">店</th>' + (P ? '<th>杯数</th>' : '<th>当日</th><th>累计</th>') + '</tr>' +
-      L.map((r, i) => '<tr><td>' + (i + 1) + '</td><td style="text-align:left">' + esc(r.s) + '</td>' + (P ? '' : '<td>' + fmt((r.d || {})[cur] || 0) + '</td>') + '<td><b>' + fmt(r.c[cur]) + '</b></td></tr>').join('') +
-      '<tr><td></td><td style="text-align:left"><b>合计</b></td>' + (P ? '' : '<td>' + fmt(totD(cur)) + '</td>') + '<td><b>' + fmt(tot(cur)) + '</b></td></tr></table></div>';
+    const GV = GS.map(G => Object.assign({}, G, { s: G.it.filter(n => SOLD.includes(n)) })).filter(G => G.s.length);
+    const cur = SOLD.includes(jiuItem) || GV.some(G => 'g:' + G.g === jiuItem) ? jiuItem : SOLD[0], CG = GV.find(G => 'g:' + G.g === cur), NAME = CG ? CG.n + ' 小计' : cur;
+    const cv = (r, o) => CG ? CG.it.reduce((t, n) => t + ((r[o] || {})[n] || 0), 0) : (r[o] || {})[cur] || 0, cy = r => CG ? gy(r, CG) : yv(r, cur);
+    const bt = (k, t, sub) => '<button class="' + (k === cur ? 'on' : '') + '" onclick="jiuSet(\'i\',' + jq(k) + ')" style="padding:7px 10px;border:1px solid ' + (sub ? '#1d4ed8' : 'var(--line)') + ';border-radius:10px;font-size:13px' + (k === cur ? ';background:#1d4ed8;color:#fff;border-color:#1d4ed8' : sub ? ';color:#1d4ed8;font-weight:bold' : '') + '">' + t + '</button>';
+    h += GV.map(G => { const c = S.reduce((t, r) => t + gc(r, G), 0), y = S.reduce((t, r) => t + gy(r, G), 0); return '<div style="border:1px solid var(--line);border-radius:10px;padding:6px 8px;margin-bottom:6px"><div style="font-size:13px;margin-bottom:4px"><b>' + esc(G.n) + '</b> <span class="tyc">小计 ' + fmt(c) + ' 杯' + (YEN ? '・¥' + fmt(y) : '') + '</span></div><div style="display:flex;flex-wrap:wrap;gap:6px">' +
+      G.s.map(n => bt(n, esc(n) + ' ' + fmt(tot(n)))).join('') + (G.s.length > 1 ? bt('g:' + G.g, '∑ 小计 ' + fmt(c), 1) : '') + '</div></div>'; }).join('');
+    const L = S.filter(r => cv(r, 'c')).sort((a, b) => (cv(b, 'c') - cv(a, 'c')) || (cv(b, 'd') - cv(a, 'd')));
+    h += '<div class="card" style="overflow-x:auto"><p class="tyc" style="margin:0 0 4px"><b>' + esc(NAME) + '</b> 各店排名</p><table class="tbl"><tr><th>名次</th><th style="text-align:left">店</th>' + (P ? '<th>杯数</th>' : '<th>当日</th><th>累计</th>') + (YEN ? '<th>销售额</th>' : '') + '</tr>' +
+      L.map((r, i) => '<tr><td>' + (i + 1) + '</td><td style="text-align:left">' + esc(r.s) + '</td>' + (P ? '' : '<td>' + fmt(cv(r, 'd')) + '</td>') + '<td><b>' + fmt(cv(r, 'c')) + '</b></td>' + (YEN ? '<td>¥' + fmt(cy(r)) + '</td>' : '') + '</tr>').join('') +
+      '<tr><td></td><td style="text-align:left"><b>合计</b></td>' + (P ? '' : '<td>' + fmt(S.reduce((t, r) => t + cv(r, 'd'), 0)) + '</td>') + '<td><b>' + fmt(S.reduce((t, r) => t + cv(r, 'c'), 0)) + '</b></td>' + (YEN ? '<td><b>¥' + fmt(S.reduce((t, r) => t + cy(r), 0)) + '</b></td>' : '') + '</tr></table></div>';
   } else {
     h += '<div class="card" style="overflow-x:auto;padding:6px 8px"><p class="tyc" style="margin:0 0 4px">' + (P ? '每格＝这段时间卖的杯数' : '每格＝<b>累计</b> / 当日（杯）') + '</p><table class="tbl" style="font-size:12px;white-space:nowrap"><tr><th>名次</th><th style="text-align:left">店</th><th>合计</th>' + SOLD.map(n => '<th>' + sn(n) + '</th>').join('') + '</tr>' +
       S.map(r => '<tr><td>' + r.rank + '</td><td style="text-align:left;white-space:normal;min-width:6em">' + esc(r.s) + (r.nodata ? ' <small title="最近一天没有这家店的后台数据">（当日没数据）</small>' : r.nd ? ' <small>（' + r.nd + ' 天没数据）</small>' : '') + '</td><td><b>' + fmt(r.tc) + '</b>' + (P ? '' : ' / ' + fmt(r.td)) + '</td>' +
