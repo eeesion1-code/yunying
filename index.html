@@ -310,7 +310,7 @@ function navBack() { if (NAVS.length) history.back(); else { const f = navTop();
   addEventListener('touchcancel', () => { on = false; hide(); }, { passive: true });
 })();
 
-const APPV = 'yunying-v88';   // 独立 APP 的版本号：和 sw.js 的 V 一起改（checkUpdate 用）
+const APPV = 'yunying-v89';   // 独立 APP 的版本号：和 sw.js 的 V 一起改（checkUpdate 用）
 const IN_KZ = /\/kongzhuo\//.test(location.pathname);
 const PVST = IN_KZ && (localStorage.getItem('asRole') === 'staff' || localStorage.getItem('asStaff') === '1');   // 11/19 老板在空桌一览点「👀 运营部画面／店长画面」→ 按店长权限看
 function exitPreview() { ['asRole', 'asStaff', 'last', 'acrq'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} }); location.href = './'; }
@@ -362,12 +362,27 @@ async function api(what) {
 function cacheGet(what) { try { return JSON.parse(LS.get('pjc_' + what, 'null')); } catch (e) { return null; } }
 function cachePut(what, d) { try { localStorage.setItem('pjc_' + what, JSON.stringify(d)); } catch (e) {} }
 
+// 12/29 提速：大份资料存 caches「kz-data」（手机存储只有 5MB 放不下），打开先显示上次的；换密码・没登记就整个清掉
+const bigGet = k => window.caches ? caches.open('kz-data').then(c => c.match('./_' + k + '.json')).then(r => r ? r.json() : null).catch(() => null) : Promise.resolve(null);
+const bigPut = (k, d) => { if (window.caches) caches.open('kz-data').then(c => c.put('./_' + k + '.json', new Response(JSON.stringify(d), { headers: { 'Content-Type': 'application/json' } }))).catch(() => {}); };
+const bigDel = k => { if (window.caches) (k ? caches.open('kz-data').then(c => c.delete('./_' + k + '.json')) : caches.delete('kz-data')).catch(() => {}); };
+// 有上次的资料（＝这台手机已经通过）时，这一页的资料和主资料同时读，不排队
+const tabLoad = () => {
+  if (tab === 'qr') loadQr();
+  if (tab === 'rk') loadRk();
+  if (tab === 'rvd') loadRvd();
+  if (tab === 'hz') loadHz();
+  if (tab === 'jiu') loadJiu();
+  if (tab === 'xq') loadXq();
+  if (!HRONLY) loadYcd();
+};
 let lastLoad = 0;
 async function load() {
   if (!K && !LOCAL) return showKey();
   PJ = cacheGet('pj'); HR = cacheGet('hr'); owner = !!HR;
   LOADING = true;   // 11/16 用户看到旧数据（先显示手机里存的，后台要几秒）→ 右上角写「读取最新中…」
   if (PJ || HR) render();
+  const pre = !!(PJ || HR) && !BLOCKED; if (pre) tabLoad();
   const [a, b] = await Promise.allSettled([HRONLY ? Promise.resolve({ error: 'owner' }) : api('pj'), api('hr')]);
   if (a.status === 'fulfilled') {
     const d = a.value;
@@ -388,20 +403,14 @@ async function load() {
   if (!owner && tab !== 'pj' && tab !== 'ty' && tab !== 'yc' && tab !== 'qr' && tab !== 'rk' && tab !== 'cl' && tab !== 'xq' && tab !== 'rvd') tab = 'pj';
   LOADING = false; lastLoad = Date.now();
   renderSoon();
-  if (tab === 'qr') loadQr();
-  if (tab === 'rk') loadRk();
-  if (tab === 'rvd') loadRvd();
-  if (tab === 'hz') loadHz();
-  if (tab === 'jiu') loadJiu();
-  if (tab === 'xq') loadXq();
-  if (!HRONLY) loadYcd();
+  if (!pre || (tab === 'qr' && !QRD)) tabLoad();
 }
 // 11/18：后台说这台手机没登记 → 什么都不给看：手机里存的运营部数据（pjc_ 开头：评价・人事・回头客・谷歌扫码…）全删，上面的标签也收起
 //   （v39：以前只删评价・人事两份、标签还能点，点「回头客」「谷歌扫码」会显示手机里存的旧数据）
 let BLOCKED = false;
 function blockDevice(d) {
   BLOCKED = true;
-  try { Object.keys(localStorage).filter(k => k.indexOf('pjc_') === 0).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+  bigDel(); try { Object.keys(localStorage).filter(k => k.indexOf('pjc_') === 0).forEach(k => localStorage.removeItem(k)); } catch (e) {}
   PJ = HR = RK = QRD = null; YCD = { m: {} }; owner = false; LOADING = false;
   $('tabs').innerHTML = ''; $('at').textContent = '';
   $('main').innerHTML = `<div class="keybox"><p>🔒 这台手机还没登记，不能使用。<br>已经通知负责人。手机编号：<b>${esc((d && d.id) || '—')}</b><br><span class="note">是自己人换了手机：请负责人在空桌一览「📱 登录手机 → 开放登记」，然后重新打开。</span></p></div>`;
@@ -410,7 +419,7 @@ let LOADING = false;
 function showKey(msg) {
   $('main').innerHTML = '<div class="keybox"><img src="icon-192.png" alt="" style="width:64px;height:64px;border-radius:14px"><p>请输入密码（和空桌一览同一个）<br><span class="note">股东密码看得到人事评价・卫生检查；店长密码只看评价；人事部密码只看人事</span></p><input id="kin" type="password" autocomplete="off"><button onclick="saveKey()">确定</button><p class="note" style="color:var(--bad)">' + esc(msg || '') + '</p></div>';
 }
-function saveKey() { const v = $('kin').value.trim(); if (!v) return; K = v; LS.set('k', K); try { Object.keys(localStorage).filter(k => k.indexOf('pjc_') === 0).forEach(k => localStorage.removeItem(k)); } catch (e) {} LS.del('pjRole'); HRONLY = false; PJ = HR = XQ = null; owner = false; load(); }   // 11/20 换密码（例：人事部↔店长）时清掉全部 pjc_ 缓存
+function saveKey() { const v = $('kin').value.trim(); if (!v) return; K = v; LS.set('k', K); bigDel(); try { Object.keys(localStorage).filter(k => k.indexOf('pjc_') === 0).forEach(k => localStorage.removeItem(k)); } catch (e) {} LS.del('pjRole'); HRONLY = false; PJ = HR = XQ = null; owner = false; load(); }   // 11/20 换密码（例：人事部↔店长）时清掉全部 pjc_ 缓存
 function changeKey() { showKey(''); }
 
 // ---------- 公共 ----------
@@ -726,9 +735,12 @@ const hzList = (a, b) => { const o = []; for (let d = a; d <= b && o.length < 15
 async function loadHz() {
   if (hzBusy || HRONLY) return;
   hzBusy = true; hzErr = ''; if (tab === 'hz') renderSoon();
+  if (!HZ) bigGet('hz').then(d => { if (d && !HZ && !BLOCKED) { HZ = hzIndex(d); if (tab === 'hz') renderSoon(); } });
   try {
     const d = await api('hz');
-    if (d && Array.isArray(d.rows) && d.rows.length) HZ = hzIndex(d);
+    if (d && Array.isArray(d.rows) && d.rows.length) { HZ = hzIndex(d); bigPut('hz', d); }
+    else if (d && d.error === 'owner') { HZ = null; bigDel('hz'); }
+    if (d && Array.isArray(d.rows) && d.rows.length) ;
     else if (d && d.error === 'owner') hzErr = '这个密码看不到回转率（股东・运营部密码才看得到）';
     else hzErr = '回转率读不到，过几分钟再打开试试';
   } catch (e) { hzErr = '网络不通，回转率读不到'; }
@@ -913,9 +925,12 @@ let JIU = null, jiuBusy = false, jiuErr = '', jiuMode = LS.get('jiuMode', 'st'),
 async function loadJiu() {
   if (jiuBusy || HRONLY) return;
   jiuBusy = true; jiuErr = ''; if (tab === 'jiu') renderSoon();
+  if (!JIU) bigGet('jiu').then(d => { if (d && !JIU && !BLOCKED) { JIU = d; if (tab === 'jiu') renderSoon(); } });
   try {
     const d = await api('jiu');
-    if (d && Array.isArray(d.rows)) JIU = d;
+    if (d && Array.isArray(d.rows)) { JIU = d; bigPut('jiu', d); }
+    else if (d && d.error === 'owner') { JIU = null; bigDel('jiu'); }
+    if (d && Array.isArray(d.rows)) ;
     else if (d && d.error === 'owner') jiuErr = '这个密码看不到新酒销量（股东・运营部密码才看得到）';
     else jiuErr = '没读到新酒销量，过一会儿再打开看看';
   } catch (e) { jiuErr = '网络不通，新酒销量读不到'; }
