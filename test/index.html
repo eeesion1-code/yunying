@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <base href="../">
-<meta name="test-base" content="e83b36632928">
+<meta name="test-base" content="4ff4f620251c">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>运营部</title>
@@ -313,7 +313,7 @@ function navBack() { if (NAVS.length) history.back(); else { const f = navTop();
   addEventListener('touchcancel', () => { on = false; hide(); }, { passive: true });
 })();
 
-const APPV = 'yunying-v89';   // 独立 APP 的版本号：和 sw.js 的 V 一起改（checkUpdate 用）
+const APPV = 'yunying-v90';   // 独立 APP 的版本号：和 sw.js 的 V 一起改（checkUpdate 用）
 const IN_KZ = /\/kongzhuo\//.test(location.pathname);
 const PVST = IN_KZ && (localStorage.getItem('asRole') === 'staff' || localStorage.getItem('asStaff') === '1');   // 11/19 老板在空桌一览点「👀 运营部画面／店长画面」→ 按店长权限看
 function exitPreview() { ['asRole', 'asStaff', 'last', 'acrq'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} }); location.href = './'; }
@@ -328,6 +328,18 @@ const LS = {
   set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
   del(k) { try { localStorage.removeItem(k); } catch (e) {} }
 };
+// 12/30 提速（股东「各个数据读取速度太慢了」）：四个 APP 共用一块手机存储（约 520 万字），大份加起来放不下、又不报错 → 等于没存，每次打开都从头等。
+//   名单里的大份改存 caches「kz-data」：LS.get／set／del 用法不变，打开时 bigReady 先读回来再开始；手机存储里的旧份自动搬走。换密码・没登记 → bigClr 全清。
+const BIGN = window.caches ? ['ggc', 'ggwc', 'ggyg', 'ggtj', 'acpt', 'acnh', 'acns', 'pjc_pj', 'pjc_hr', 'pjc_rvd', 'pjc_qr', 'kcData'] : [], BIGM = {};
+const bigU = k => location.origin + '/_ls_' + k + '.txt', bigC = f => caches.open('kz-data').then(f).catch(() => {});
+{ const g = LS.get, w = LS.set, x = k => { try { localStorage.removeItem(k); } catch (e) {} };
+  LS.get = (k, d) => !BIGN.includes(k) || !(k in BIGM) ? g(k, d) : BIGM[k] == null ? d : BIGM[k];
+  LS.set = (k, v) => { if (!BIGN.includes(k)) return w(k, v); BIGM[k] = v; x(k); bigC(c => c.put(bigU(k), new Response(v))); };
+  LS.del = k => { if (BIGN.includes(k)) { BIGM[k] = null; bigC(c => c.delete(bigU(k))); } x(k); }; }
+const bigClr = () => { BIGN.forEach(k => { BIGM[k] = null; try { localStorage.removeItem(k); } catch (e) {} }); if (window.caches) caches.delete('kz-data').catch(() => {}); };
+const bigJ = k => { try { return JSON.parse(LS.get(k, 'null')); } catch (e) { return null; } };
+const bigReady = own => !BIGN.length ? Promise.resolve() : Promise.race([bigC(c => Promise.all(own.map(k => c.match(bigU(k)).then(r => r && r.text()).then(t => { if (t && !(k in BIGM)) BIGM[k] = t; })))), new Promise(f => setTimeout(f, 1500))]).then(() => {
+  bigC(async c => { for (const k of BIGN) { const v = localStorage.getItem(k); if (v == null) continue; if (!(k in BIGM) && !(await c.match(bigU(k)))) { await c.put(bigU(k), new Response(v)); if (!(k in BIGM)) BIGM[k] = v; } localStorage.removeItem(k); } }); });
 const LOCAL = /[?&]local=1/.test(location.search);   // 本机测试：读 ./_pj.json ./_hr.json
 let K = LS.get('k', '');
 // 11/18：只有登记过的手机能用 → 和主页（index.html）同一个手机编号 dv（同一个网站，手机里共用）
@@ -363,12 +375,12 @@ async function api(what) {
   return r.json();
 }
 function cacheGet(what) { try { return JSON.parse(LS.get('pjc_' + what, 'null')); } catch (e) { return null; } }
-function cachePut(what, d) { try { localStorage.setItem('pjc_' + what, JSON.stringify(d)); } catch (e) {} }
+function cachePut(what, d) { try { LS.set('pjc_' + what, JSON.stringify(d)); } catch (e) {} }
 
 // 12/29 提速：大份资料存 caches「kz-data」（手机存储只有 5MB 放不下），打开先显示上次的；换密码・没登记就整个清掉
 const bigGet = k => window.caches ? caches.open('kz-data').then(c => c.match('./_' + k + '.json')).then(r => r ? r.json() : null).catch(() => null) : Promise.resolve(null);
 const bigPut = (k, d) => { if (window.caches) caches.open('kz-data').then(c => c.put('./_' + k + '.json', new Response(JSON.stringify(d), { headers: { 'Content-Type': 'application/json' } }))).catch(() => {}); };
-const bigDel = k => { if (window.caches) (k ? caches.open('kz-data').then(c => c.delete('./_' + k + '.json')) : caches.delete('kz-data')).catch(() => {}); };
+const bigDel = k => { if (!k) return bigClr(); if (window.caches) (k ? caches.open('kz-data').then(c => c.delete('./_' + k + '.json')) : caches.delete('kz-data')).catch(() => {}); };
 // 有上次的资料（＝这台手机已经通过）时，这一页的资料和主资料同时读，不排队
 const tabLoad = () => {
   if (tab === 'qr') loadQr();
@@ -382,7 +394,7 @@ const tabLoad = () => {
 let lastLoad = 0;
 async function load() {
   if (!K && !LOCAL) return showKey();
-  PJ = cacheGet('pj'); HR = cacheGet('hr'); owner = !!HR;
+  PJ = PJ || cacheGet('pj'); HR = HR || cacheGet('hr'); owner = !!HR;
   LOADING = true;   // 11/16 用户看到旧数据（先显示手机里存的，后台要几秒）→ 右上角写「读取最新中…」
   if (PJ || HR) render();
   const pre = !!(PJ || HR) && !BLOCKED; if (pre) tabLoad();
@@ -2836,7 +2848,7 @@ async function checkUpdate() {
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkUpdate(); if (K && Date.now() - lastLoad > 60000) load(); } });   // v54：1 分钟内切回来不重读
 setInterval(() => { if (!document.hidden && K && tab === 'qr') loadQr(); }, 120000);   // 11/18 谷歌扫码页开着时每 2 分钟读一次
 checkUpdate();
-load();
+bigReady(['pjc_pj', 'pjc_hr', 'pjc_rvd', 'pjc_qr']).then(() => { RVD = RVD || cacheGet('rvd'); QRD = QRD || cacheGet('qr'); load(); });
 </script>
 <script>
 /* ==== 12/4 传图片（源文件 实时桌位程序\手机版\传图片_kit.js，4 个 APP 测试版同一份） ==== */
